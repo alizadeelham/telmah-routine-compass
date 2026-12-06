@@ -41,3 +41,4 @@ use the editor.
 - Accept a suggested goal and its linked scheduled habit in one confirmed state update; previewing or dismissing a suggestion must not save records.
 - Reuse HomeEmptyState for a genuinely empty Home and the separate first-visit preview; previewing must not clear or replace saved records.
 - Keep report rings and period selectors in ProgressReports and reuse activity-progress calculations; presentation changes must not alter historical data or report rules.
+- Keep single-goal guided planning, daily micro-actions, mindfulness/lifestyle suggestions, and progress calculation in src/lib/telmah-journey.ts so a real AI service can replace mock plan generation later without changing UI or storage.

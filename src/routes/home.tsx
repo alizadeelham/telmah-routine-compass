@@ -1,57 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  BookOpen,
-  Check,
-  ChevronLeft,
-  Footprints,
-  GlassWater,
-  Icon,
-  ListChecks,
-  Sprout,
-} from "lucide-react";
+import { Check, ChevronLeft, Feather, PauseCircle, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { GoalJourneyWizard } from "@/components/GoalJourneyWizard";
 import { Button } from "@/components/ui/button";
-import { HabitEditor } from "@/components/HabitEditor";
-import { HomeEmptyState } from "@/components/HomeEmptyState";
-import { HabitDetails } from "@/components/HabitDetails";
-import { AIHabitCoach } from "@/components/AIHabitCoach";
-import { dailyCoach } from "@/lib/telmah-ai-mock";
-import { habitPeriodStats, isHabitScheduled, recentDays } from "@/lib/activity-progress";
+import { TELMAH_ILLUSTRATIONS } from "@/lib/telmah-illustrations";
+import { journeyProgress } from "@/lib/telmah-journey";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
-import type { InterestId } from "@/data/telmah-mock";
-
-function HabitSymbol({ category }: { category: InterestId }) {
-  if (category === "mindfulness") {
-    return (
-      <Icon
-        iconNode={[
-          ["circle", { cx: "12", cy: "4.5", r: "2", key: "head" }],
-          [
-            "path",
-            {
-              d: "M9 9c1.5-1 4.5-1 6 0l2 5 3 1M9 9l-2 5-3 1M9 10v5l-5 3c-2 1.5 0 3 3 3h10c3 0 5-1.5 3-3l-5-3v-5M8 18l8 3M16 18l-8 3",
-              key: "seated",
-            },
-          ],
-        ]}
-        className="size-5 text-primary"
-        strokeWidth={1.6}
-        aria-hidden="true"
-      />
-    );
-  }
-  const Symbol = {
-    fitness: Footprints,
-    nutrition: GlassWater,
-    reading: BookOpen,
-    "self-growth": Sprout,
-    organization: ListChecks,
-  }[category];
-  return <Symbol className="size-5 text-primary" strokeWidth={1.6} aria-hidden="true" />;
-}
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -59,10 +16,10 @@ export const Route = createFileRoute("/home")({
       { title: "خانه | تلماه" },
       {
         name: "description",
-        content: "خلاصه عادت‌های امروز، پیشرفت هفتگی و الهام روزانه از همراهان تلماه.",
+        content: "هدف فعال تو، اقدام‌های کوچک امروز و پیشنهاد آرام مراقبت از روان و جسم.",
       },
       { property: "og:title", content: "خانه | تلماه" },
-      { property: "og:description", content: "پیشرفت روزانه و الهام از کامیونیتی تلماه." },
+      { property: "og:description", content: "پیشرفت آرام و روزانه در مسیر یک هدف فعال." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -73,127 +30,248 @@ export const Route = createFileRoute("/home")({
 function HomePage() {
   const {
     user,
-    habits,
-    activities,
     today,
-    posts,
-    blockedAuthors,
-    hiddenPostIds,
-    toggleHabitToday,
     isDemo,
+    activeJourney,
+    startJourney,
+    toggleJourneyActionToday,
+    togglePauseJourney,
+    lightenActiveJourney,
+    clearCompletedJourney,
   } = useTelmah();
-  const [feedback, setFeedback] = useState("");
-  const todayHabits = habits.filter(
-    (h) => !h.deletedOn && (isHabitScheduled(h, today) || h.completedToday),
-  );
-  const done = todayHabits.filter((h) => h.completedToday).length;
-  const weekly = habitPeriodStats(activities, recentDays(today), habits);
-  const coach = dailyCoach({ habits, activities, today });
-  const inspiration = posts.find(
-    (p) => !blockedAuthors.includes(p.authorName) && !hiddenPostIds.includes(p.id),
-  );
-  const isFirstVisit = !habits.length && !activities.length;
+  const [showLightenFeedback, setShowLightenFeedback] = useState(false);
+  const [difficultyNote, setDifficultyNote] = useState("");
+
+  const firstName = user.name.split(" ")[0] ?? user.name;
+  const stats = activeJourney ? journeyProgress(activeJourney) : null;
+
   return (
-    <AppShell
-      title={`سلام ${user.name.split(" ")[0] ?? user.name} جان`}
-      subtitle={formatJalaliDate()}
-    >
-      {isFirstVisit ? (
-        <HomeEmptyState />
+    <AppShell title={`سلام ${firstName} جان`} subtitle={formatJalaliDate()}>
+      {!activeJourney ? (
+        <div className="mx-auto max-w-xl space-y-5">
+          <p className="text-sm leading-7 text-muted-foreground">
+            هنوز هدف فعالی نداری. هر وقت آماده بودی، با یک هدف مشخص و قدم‌های کوچک شروع کن.
+          </p>
+          <GoalJourneyWizard
+            onConfirm={(answers, plan) => {
+              startJourney(answers, plan);
+              toast.success("مسیر جدیدت با قدم‌های سبک ساخته شد.");
+            }}
+          />
+        </div>
+      ) : activeJourney.status === "completed" && stats ? (
+        <div className="mx-auto max-w-xl">
+          <section className="telmah-card space-y-5 p-6 text-center">
+            <img
+              src={TELMAH_ILLUSTRATIONS[activeJourney.plan.illustration].src}
+              alt={TELMAH_ILLUSTRATIONS[activeJourney.plan.illustration].alt}
+              className="mx-auto size-24 rounded-3xl object-cover"
+            />
+            <div className="space-y-2">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-xs font-medium">
+                <Sparkles className="size-3.5 text-gold" />
+                تبریک به تو برای این مسیر
+              </p>
+              <h2 className="text-xl font-bold">{activeJourney.title}</h2>
+              <p className="text-sm leading-7 text-muted-foreground">
+                با {toPersianDigits(stats.completedSteps)} اقدام ثبت‌شده در{" "}
+                {toPersianDigits(stats.activeDays)} روز به این نقطه رسیدی. برای شروع هدف بعدی هیچ
+                عجله‌ای نیست؛ کمی از این دستاورد لذت ببر.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Button onClick={clearCompletedJourney}>شروع یک هدف جدید</Button>
+              <Button asChild variant="outline">
+                <Link to="/progress">دیدن خلاصه مسیر</Link>
+              </Button>
+            </div>
+          </section>
+        </div>
       ) : (
         <div className="mx-auto max-w-2xl space-y-6">
-          <AIHabitCoach message={coach.message} allowConversation={coach.state === "restart"} />
+          <section className="telmah-card p-5">
+            <div className="flex items-start gap-4">
+              <img
+                src={TELMAH_ILLUSTRATIONS[activeJourney.plan.illustration].src}
+                alt={TELMAH_ILLUSTRATIONS[activeJourney.plan.illustration].alt}
+                className="size-16 shrink-0 rounded-2xl object-cover sm:size-20"
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>
+                    هدف فعال من · {activeJourney.plan.phaseLabel}
+                    {isDemo ? " · نمونه نمایشی" : ""}
+                  </span>
+                  <span>{activeJourney.timeframe}</span>
+                </div>
+                <h2 className="text-base font-bold leading-7 sm:text-lg">{activeJourney.title}</h2>
+                {stats && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">
+                        {toPersianDigits(stats.completedSteps)} از{" "}
+                        {toPersianDigits(stats.targetSteps)} قدم ثبت‌شده
+                      </span>
+                      <strong className="text-primary">{toPersianDigits(stats.percent)}٪</strong>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label={`پیشرفت ${activeJourney.title}`}
+                      aria-valuenow={stats.percent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="h-2 overflow-hidden rounded-full bg-sage-light"
+                    >
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${stats.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+              <span className="text-muted-foreground">{activeJourney.plan.summary}</span>
+              <Button asChild variant="link" size="sm" className="h-auto p-0">
+                <Link to="/progress">
+                  مدیریت مسیر
+                  <ChevronLeft className="size-4" />
+                </Link>
+              </Button>
+            </div>
+          </section>
+
+          {activeJourney.status === "paused" && (
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-cream/80 p-4 text-sm">
+              <p className="flex items-center gap-2 text-xs leading-6 text-foreground">
+                <PauseCircle className="size-4 shrink-0 text-primary" />
+                در حال استراحت هستی؛ اشکالی نداره. هر وقت آماده بودی بدون عجله ادامه بده.
+              </p>
+              <Button size="sm" variant="secondary" onClick={togglePauseJourney}>
+                ادامه مسیر
+              </Button>
+            </section>
+          )}
+
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold">عادت‌های امروز</h2>
-              <HabitEditor />
+              <h2 className="text-base font-bold">اقدام‌های کوچک امروز</h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-xs text-muted-foreground"
+                onClick={() => setShowLightenFeedback((v) => !v)}
+              >
+                <Feather className="size-3.5" />
+                امروز سخت بود؟
+              </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {toPersianDigits(done)} از {toPersianDigits(todayHabits.length)} انجام شده
-              {isDemo ? " · داده‌های نمایشی" : ""}
-            </p>
-            {!todayHabits.length && (
-              <p className="py-4 text-sm text-muted-foreground">
-                {habits.some((h) => !h.paused && !h.deletedOn)
-                  ? "امروز روز آزاد برنامه توست؛ استراحت هم بخشی از مسیر است."
-                  : "از یک عادت کوچک شروع کن؛ چند دقیقه برای خودت."}
-              </p>
-            )}
-            <div className="divide-y divide-border rounded-lg border border-border bg-card px-3">
-              {todayHabits.map((habit) => (
-                <div key={habit.id} className="flex items-center gap-2 py-2">
+
+            {showLightenFeedback && (
+              <div className="rounded-2xl border border-border bg-cream/70 p-4 space-y-3">
+                <p className="text-xs leading-6 text-foreground">
+                  اگر امروز فرصت یا انرژی کافی نداری، اشکالی نداره. می‌تونیم برنامه رو سبک‌تر کنیم و
+                  هر وقت آماده بودی ادامه بدیم.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    className="telmah-input flex-1 text-xs"
+                    value={difficultyNote}
+                    onChange={(e) => setDifficultyNote(e.target.value)}
+                    placeholder="اگر دوست داشتی بنویس چه چیزی سخت بود (اختیاری)"
+                  />
                   <Button
-                    variant="ghost"
-                    className="h-auto min-h-14 min-w-0 flex-1 justify-start whitespace-normal px-1 text-right"
-                    aria-label={`ثبت ${habit.title}`}
-                    aria-pressed={habit.completedToday}
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
-                      toggleHabitToday(habit.id);
-                      const message = habit.completedToday
-                        ? "ثبت امروز برداشته شد؛ هر وقت آماده بودی دوباره ثبتش کن."
-                        : `«${habit.title}» ثبت شد.`;
-                      setFeedback(message);
-                      if (!habit.completedToday) toast.success(message);
+                      lightenActiveJourney(difficultyNote);
+                      setDifficultyNote("");
+                      setShowLightenFeedback(false);
+                      toast.success("برنامه امروز سبک‌تر شد؛ با ریتم راحت خودت پیش برو.");
                     }}
                   >
-                    <span
-                      className={`flex size-7 shrink-0 items-center justify-center rounded-full border ${habit.completedToday ? "border-primary bg-primary text-primary-foreground" : "border-sage"}`}
-                    >
-                      {habit.completedToday && <Check className="size-4" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-sm font-semibold">
-                        <span className="shrink-0">
-                          <HabitSymbol category={habit.category} />
-                        </span>
-                        <span>{habit.title}</span>
-                      </span>
-                      <span className="block text-xs font-normal leading-6 text-muted-foreground">
-                        {habit.description || habit.frequencyLabel}
-                      </span>
-                    </span>
+                    سبک‌ترش کن
                   </Button>
-                  <HabitDetails habit={habit} />
                 </div>
-              ))}
-            </div>
-            {feedback && (
-              <p role="status" className="text-xs leading-6 text-primary">
-                {feedback}
-              </p>
+              </div>
             )}
-          </section>
-          <section className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
-            <div>
-              <h2 className="text-sm font-bold">قدم‌های این هفته</h2>
-              <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                {toPersianDigits(weekly.count)} فعالیت ثبت‌شده در{" "}
-                {toPersianDigits(weekly.activeDays)} روز از ۷ روز اخیر
-              </p>
+
+            <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4">
+              {activeJourney.plan.actions.map((action) => {
+                const doneToday = activeJourney.logs.some(
+                  (l) => l.actionId === action.id && l.date === today,
+                );
+                return (
+                  <button
+                    key={action.id}
+                    type="button"
+                    disabled={activeJourney.status !== "active"}
+                    aria-pressed={doneToday}
+                    onClick={() => {
+                      toggleJourneyActionToday(action.id);
+                      if (!doneToday) toast.success(`«${action.title}» ثبت شد.`);
+                    }}
+                    className="flex w-full items-start gap-3 py-4 text-right transition-opacity disabled:opacity-50"
+                  >
+                    <span
+                      className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border ${
+                        doneToday
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-sage"
+                      }`}
+                    >
+                      {doneToday && <Check className="size-3.5" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">{action.title}</span>
+                      <span className="mt-1 block text-xs leading-6 text-muted-foreground">
+                        {action.description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            <Button asChild variant="link" size="sm" className="px-0">
-              <Link to="/progress">
-                دیدن مسیر من
-                <ChevronLeft />
-              </Link>
-            </Button>
           </section>
-          {inspiration && (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted-foreground">
-                یک تجربه از همراهان · اگر دوست داشتی
-              </summary>
-              <blockquote className="mt-3 border-s-2 border-s-sage ps-4 text-sm leading-8">
-                <p>{inspiration.content}</p>
-                <footer className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                  <span>{inspiration.authorName}</span>
-                  <Link to="/community" className="text-primary">
-                    دیدن تجربه و همراهی
-                  </Link>
-                </footer>
-              </blockquote>
-            </details>
-          )}
+
+          <section className="grid gap-3 sm:grid-cols-2">
+            <div className="telmah-card flex items-start gap-3 p-4">
+              <img
+                src={TELMAH_ILLUSTRATIONS[activeJourney.plan.mindfulness.illustration].src}
+                alt={TELMAH_ILLUSTRATIONS[activeJourney.plan.mindfulness.illustration].alt}
+                className="size-14 shrink-0 rounded-2xl object-cover"
+              />
+              <div className="min-w-0 space-y-1">
+                <p className="text-[11px] font-semibold text-primary">خودآگاهی و سلامت روان</p>
+                <h3 className="text-sm font-bold">{activeJourney.plan.mindfulness.title}</h3>
+                <p className="text-xs leading-6 text-muted-foreground">
+                  {activeJourney.plan.mindfulness.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="telmah-card flex items-start gap-3 p-4">
+              <img
+                src={TELMAH_ILLUSTRATIONS[activeJourney.plan.lifestyle.illustration].src}
+                alt={TELMAH_ILLUSTRATIONS[activeJourney.plan.lifestyle.illustration].alt}
+                className="size-14 shrink-0 rounded-2xl object-cover"
+              />
+              <div className="min-w-0 space-y-1">
+                <p className="text-[11px] font-semibold text-foreground">مراقبت ساده از جسم</p>
+                <h3 className="text-sm font-bold">{activeJourney.plan.lifestyle.title}</h3>
+                <p className="text-xs leading-6 text-muted-foreground">
+                  {activeJourney.plan.lifestyle.description}
+                </p>
+                {activeJourney.plan.lifestyle.disclaimer && (
+                  <p className="text-[10px] leading-5 text-muted-foreground">
+                    {activeJourney.plan.lifestyle.disclaimer}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
       )}
     </AppShell>

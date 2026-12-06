@@ -1,10 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Award, ShieldCheck, Users } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { INTEREST_OPTIONS, POST_TYPE_META } from "@/data/telmah-mock";
 import { useTelmah } from "@/lib/telmah-store";
 
 export const Route = createFileRoute("/profile")({
@@ -25,22 +24,10 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const {
-    user,
-    groups,
-    milestones,
-    posts,
-    blockedAuthors,
-    unblockAuthor,
-    updatePrivacy,
-    updateProfileBio,
-  } = useTelmah();
+  const { user, updateProfileBio } = useTelmah();
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(user.name);
   const [bioDraft, setBioDraft] = useState(user.bio);
-
-  const joinedGroups = groups.filter((g) => g.joined);
-  const myPosts = posts.filter((p) => p.authorName === user.name);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +39,7 @@ function ProfilePage() {
   return (
     <AppShell
       title="پروفایل من"
-      subtitle="کنترل کامل روی آنچه با دیگران به اشتراک می‌گذاری"
+      subtitle="فضای شخصی و امن تو در تلماه"
       action={
         <Link
           to="/"
@@ -62,7 +49,7 @@ function ProfilePage() {
         </Link>
       }
     >
-      <div className="space-y-6">
+      <div className="mx-auto max-w-2xl space-y-6">
         <section className="telmah-card p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -107,127 +94,17 @@ function ProfilePage() {
               </Button>
             </form>
           )}
-
-          <div className="mt-5 flex flex-wrap gap-2">
-            {user.interests.map((id) => {
-              const label = INTEREST_OPTIONS.find((opt) => opt.id === id)?.label ?? id;
-              return (
-                <span
-                  key={id}
-                  className="rounded-full bg-sage-light/70 px-3 py-1 text-xs font-medium text-foreground"
-                >
-                  {label}
-                </span>
-              );
-            })}
-          </div>
         </section>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="telmah-card p-5">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
-              <Users className="h-4 w-4 text-primary" />
-              <span>گروه‌های عضو شده</span>
-            </h3>
-            <div className="mt-3 space-y-2">
-              {joinedGroups.map((g) => (
-                <div key={g.id} className="rounded-2xl bg-cream/70 px-4 py-3 text-xs font-semibold">
-                  {g.name}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="telmah-card p-5">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
-              <Award className="h-4 w-4 text-gold" />
-              <span>دستاوردهای من</span>
-            </h3>
-            <div className="mt-3 space-y-2">
-              {milestones
-                .filter((m) => m.completed !== false)
-                .map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center justify-between rounded-2xl bg-cream/70 px-4 py-3 text-xs"
-                  >
-                    <span className="font-semibold">{m.title}</span>
-                    <span className="text-muted-foreground">{m.dateLabel}</span>
-                  </div>
-                ))}
-            </div>
-          </section>
-        </div>
-
-        <section className="telmah-card p-5">
-          <h3 className="text-sm font-bold">پست‌های منتشرشده من</h3>
-          <div className="mt-3 space-y-3">
-            {myPosts.length === 0 ? (
-              <p className="text-xs text-muted-foreground">هنوز پستی منتشر نکرده‌ای.</p>
-            ) : (
-              myPosts.map((post) => (
-                <div key={post.id} className="rounded-2xl bg-cream/60 p-4">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span>{POST_TYPE_META[post.type].label}</span>
-                    <span>{post.createdAt}</span>
-                  </div>
-                  <p className="mt-2 text-sm leading-7">{post.content}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-
-        {blockedAuthors.length > 0 && (
-          <section className="space-y-3">
-            <h3 className="text-sm font-bold">نویسندگان مسدودشده</h3>
-            {blockedAuthors.map((name) => (
-              <div
-                key={name}
-                className="flex items-center justify-between border-b border-border py-2 text-xs"
-              >
-                <span>{name}</span>
-                <Button variant="outline" size="sm" onClick={() => unblockAuthor(name)}>
-                  رفع مسدودسازی
-                </Button>
-              </div>
-            ))}
-          </section>
-        )}
 
         <section className="telmah-card p-5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-bold">تنظیمات حساب و حریم خصوصی</h3>
+            <h3 className="text-sm font-bold">حریم خصوصی در این نسخه</h3>
           </div>
           <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-            یادداشت‌های شخصی، وضعیت روحی و اهداف خصوصی تو همیشه محرمانه می‌مانند و هرگز به‌صورت
-            عمومی نمایش داده نمی‌شوند.
+            در این نسخه ساده، همه اطلاعات هدف، اقدامات روزانه و یادداشت‌های تو فقط روی همین مرورگر
+            ذخیره می‌شوند و هیچ بخش عمومی یا اشتراک‌گذاری اجتماعی فعال نیست.
           </p>
-
-          <div className="mt-4 space-y-3">
-            {(
-              [
-                { key: "showAchievements", label: "نمایش دستاوردها در پروفایل عمومی" },
-                { key: "showGroups", label: "نمایش گروه‌های عضو شده" },
-                { key: "hidePrivateGoals", label: "مخفی ماندن اهداف خصوصی از دیگران" },
-                { key: "hideMoodNotes", label: "محرمانه ماندن یادداشت‌ها و وضعیت روحی" },
-              ] as const
-            ).map((item) => (
-              <label
-                key={item.key}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-cream/60 px-4 py-3 text-xs font-medium"
-              >
-                <span>{item.label}</span>
-                <input
-                  type="checkbox"
-                  checked={user.privacy[item.key]}
-                  onChange={(e) => updatePrivacy(item.key, e.target.checked)}
-                  className="h-4 w-4 accent-primary"
-                />
-              </label>
-            ))}
-          </div>
         </section>
       </div>
     </AppShell>

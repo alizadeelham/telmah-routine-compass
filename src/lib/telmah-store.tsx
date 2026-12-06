@@ -31,6 +31,13 @@ import {
   todayKey,
   type ActivityRecord,
 } from "@/lib/activity-progress";
+import {
+  lightenJourneyPlan,
+  stepUpJourneyPlan,
+  type ActiveJourney,
+  type GoalDiscoveryAnswers,
+  type JourneyPlan,
+} from "@/lib/telmah-journey";
 
 const STORAGE_KEY = "telmah_mvp_state_v1";
 
@@ -52,12 +59,72 @@ interface TelmahState {
   lastActiveDay: string;
   reportReasons: Record<string, string>;
   isDemo: boolean;
+  activeJourney: ActiveJourney | null;
+  completedJourneys: ActiveJourney[];
 }
 
 export interface ShareSuggestion {
   draft: string;
   goalTitle?: string;
   isPrivate: boolean;
+}
+
+function createSampleJourney(today: string): ActiveJourney {
+  return {
+    id: "j-sample-1",
+    title: "تقویت زبان انگلیسی برای مکالمه روزمره",
+    domain: "language",
+    timeframe: "۳ ماه آینده",
+    whyImportant: "برای احساس اطمینان بیشتر در گفتگوها و یادگیری منابع جدید",
+    createdOn: today,
+    status: "active",
+    plan: {
+      summary:
+        "یادگیری زبان با تماس کوتاه و روزانه ماندگار می‌شود؛ از چند دقیقه ساده و لذت‌بخش شروع می‌کنیم.",
+      phaseLabel: "مرحله شروع سبک",
+      targetSteps: 15,
+      intensity: "gentle",
+      actions: [
+        {
+          id: "act-1",
+          title: "۱۰ دقیقه گوش‌دادن به یک فایل کوتاه انگلیسی",
+          description: "یک موضوع مورد علاقه‌ات را انتخاب کن و بدون وسواس روی تک‌تک کلمات همراه شو.",
+          minutes: 10,
+          level: 1,
+        },
+        {
+          id: "act-2",
+          title: "مرور ۳ عبارت کاربردی با صدای بلند",
+          description: "فقط ۳ جمله ساده را با صدای بلند تکرار کن تا اعتمادبه‌نفس گفتاری رشد کند.",
+          minutes: 5,
+          level: 1,
+        },
+      ],
+      mindfulness: {
+        title: "تغییر نگرش نسبت به اشتباه‌کردن",
+        description:
+          "۲ دقیقه به خودت یادآوری کن اشتباه‌کردن نشانه یادگیری است، نه ناتوانی؛ آرام و کنجکاو پیش برو.",
+        illustration: "journaling",
+      },
+      lifestyle: {
+        title: "نوشیدن یک لیوان آب پیش از شروع تمرین",
+        description:
+          "یک نشانه ساده مثل نوشیدن آب کمک می‌کند ذهن راحت‌تر وارد حس یادگیری و آرامش شود.",
+        illustration: "water",
+        disclaimer: "توصیه عمومی سبک زندگی است و جایگزین نظر متخصص نیست.",
+      },
+      illustration: "study",
+    },
+    logs: [
+      {
+        id: "jlog-1",
+        actionId: "act-1",
+        actionTitle: "۱۰ دقیقه گوش‌دادن به یک فایل کوتاه انگلیسی",
+        date: today,
+      },
+    ],
+    feedbackNotes: [],
+  };
 }
 
 const DEFAULT_STATE: TelmahState = {
@@ -78,6 +145,8 @@ const DEFAULT_STATE: TelmahState = {
   lastActiveDay: todayKey(),
   reportReasons: {},
   isDemo: true,
+  activeJourney: createSampleJourney(todayKey()),
+  completedJourneys: [],
 };
 
 interface TelmahContextValue extends TelmahState {
@@ -139,6 +208,15 @@ interface TelmahContextValue extends TelmahState {
   checkInChallenge: (challengeId: string) => void;
   updatePrivacy: (key: keyof UserProfile["privacy"], value: boolean) => void;
   updateProfileBio: (name: string, bio: string) => void;
+  startJourney: (answers: GoalDiscoveryAnswers, plan: JourneyPlan) => boolean;
+  editActiveJourney: (title: string, timeframe: string, whyImportant: string) => void;
+  toggleJourneyActionToday: (actionId: string) => void;
+  togglePauseJourney: () => void;
+  lightenActiveJourney: (note?: string) => void;
+  stepUpActiveJourney: () => void;
+  completeActiveJourney: () => void;
+  clearCompletedJourney: () => void;
+  deleteActiveJourney: () => void;
 }
 
 const TelmahContext = createContext<TelmahContextValue | null>(null);
@@ -206,6 +284,11 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
           lastActiveDay: parsed.lastActiveDay ?? today,
           reportReasons: parsed.reportReasons ?? {},
           isDemo: parsed.isDemo ?? false,
+          activeJourney:
+            parsed.activeJourney !== undefined
+              ? parsed.activeJourney
+              : DEFAULT_STATE.activeJourney,
+          completedJourneys: parsed.completedJourneys ?? [],
         });
       } else {
         setState((prev) => {
@@ -841,6 +924,140 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const startJourney: TelmahContextValue["startJourney"] = (answers, plan) => {
+    if (!state.isDemo && state.activeJourney && state.activeJourney.status !== "completed")
+      return false;
+    const title = answers.goalText.trim();
+    if (!title) return false;
+    const journey: ActiveJourney = {
+      id: `j-${crypto.randomUUID()}`,
+      title,
+      domain: answers.domain,
+      timeframe: answers.timeframe.trim() || "در بازه دلخواه من",
+      whyImportant: answers.whyImportant.trim(),
+      createdOn: today,
+      status: "active",
+      plan,
+      logs: [],
+      feedbackNotes: [],
+    };
+    setState((prev) => ({ ...prev, isDemo: false, activeJourney: journey }));
+    return true;
+  };
+
+  const editActiveJourney: TelmahContextValue["editActiveJourney"] = (
+    title,
+    timeframe,
+    whyImportant,
+  ) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    setState((prev) =>
+      prev.activeJourney
+        ? {
+            ...prev,
+            isDemo: false,
+            activeJourney: {
+              ...prev.activeJourney,
+              title: cleanTitle,
+              timeframe: timeframe.trim() || prev.activeJourney.timeframe,
+              whyImportant: whyImportant.trim(),
+            },
+          }
+        : prev,
+    );
+  };
+
+  const toggleJourneyActionToday = (actionId: string) => {
+    setState((prev) => {
+      const j = prev.activeJourney;
+      if (!j || j.status !== "active") return prev;
+      const action = j.plan.actions.find((a) => a.id === actionId);
+      if (!action) return prev;
+      const exists = j.logs.some((l) => l.actionId === actionId && l.date === today);
+      const logs = exists
+        ? j.logs.filter((l) => !(l.actionId === actionId && l.date === today))
+        : [
+            {
+              id: `jlog-${crypto.randomUUID()}`,
+              actionId,
+              actionTitle: action.title,
+              date: today,
+            },
+            ...j.logs,
+          ];
+      return { ...prev, isDemo: false, activeJourney: { ...j, logs } };
+    });
+  };
+
+  const togglePauseJourney = () => {
+    setState((prev) => {
+      const j = prev.activeJourney;
+      if (!j || j.status === "completed") return prev;
+      return {
+        ...prev,
+        isDemo: false,
+        activeJourney: { ...j, status: j.status === "paused" ? "active" : "paused" },
+      };
+    });
+  };
+
+  const lightenActiveJourney = (note?: string) => {
+    setState((prev) => {
+      const j = prev.activeJourney;
+      if (!j) return prev;
+      const nextNotes = note?.trim() ? [...j.feedbackNotes, note.trim()] : j.feedbackNotes;
+      return {
+        ...prev,
+        isDemo: false,
+        activeJourney: {
+          ...j,
+          status: "active",
+          plan: lightenJourneyPlan(j.plan),
+          feedbackNotes: nextNotes,
+        },
+      };
+    });
+  };
+
+  const stepUpActiveJourney = () => {
+    setState((prev) => {
+      const j = prev.activeJourney;
+      if (!j || j.status !== "active") return prev;
+      return {
+        ...prev,
+        isDemo: false,
+        activeJourney: { ...j, plan: stepUpJourneyPlan(j.plan, j.domain) },
+      };
+    });
+  };
+
+  const completeActiveJourney = () => {
+    setState((prev) => {
+      const j = prev.activeJourney;
+      if (!j || j.status === "completed") return prev;
+      const finished: ActiveJourney = { ...j, status: "completed", completedOn: today };
+      return {
+        ...prev,
+        isDemo: false,
+        activeJourney: finished,
+        completedJourneys: [finished, ...prev.completedJourneys],
+      };
+    });
+  };
+
+  const clearCompletedJourney = () => {
+    setState((prev) =>
+      prev.activeJourney?.status === "completed"
+        ? { ...prev, isDemo: false, activeJourney: null }
+        : prev,
+    );
+  };
+
+  const deleteActiveJourney = () => {
+    setState((prev) => ({ ...prev, isDemo: false, activeJourney: null }));
+  };
+
   return (
     <TelmahContext.Provider
       value={{
@@ -881,6 +1098,15 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         checkInChallenge,
         updatePrivacy,
         updateProfileBio,
+        startJourney,
+        editActiveJourney,
+        toggleJourneyActionToday,
+        togglePauseJourney,
+        lightenActiveJourney,
+        stepUpActiveJourney,
+        completeActiveJourney,
+        clearCompletedJourney,
+        deleteActiveJourney,
       }}
     >
       {children}

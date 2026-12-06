@@ -1,14 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Sprout, User, Users } from "lucide-react";
+import { Home, Sprout, User } from "lucide-react";
 import type { ReactNode } from "react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
-import { ShareAchievement } from "@/components/ShareAchievement";
 import { Button } from "@/components/ui/button";
 
 const NAV_ITEMS = [
   { to: "/home", label: "خانه", icon: Home },
   { to: "/progress", label: "مسیر من", icon: Sprout },
-  { to: "/community", label: "همراهان", icon: Users },
 ] as const;
 
 export function AppShell({
@@ -65,7 +63,7 @@ export function AppShell({
           </div>
 
           <p className="px-3 text-xs leading-7 text-muted-foreground">
-            رشد خودت رو ببین؛ هر قدم کوچک، برای خودت.
+            به خواسته‌هات برس، بدون اینکه در این مسیر خودت رو فراموش کنی.
           </p>
         </aside>
 
@@ -112,7 +110,7 @@ export function AppShell({
         aria-label="ناوبری پایین"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-2 pb-2 pt-1.5 backdrop-blur-md md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-2 gap-1">
           {NAV_ITEMS.map((item) => {
             const active =
               pathname === item.to || (item.to === "/home" && pathname.startsWith("/home/"));
@@ -138,7 +136,6 @@ export function AppShell({
           })}
         </div>
       </nav>
-      <ShareAchievement />
     </div>
   );
 }

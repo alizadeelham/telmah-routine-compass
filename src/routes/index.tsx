@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, HeartHandshake, Sparkles, Sprout } from "lucide-react";
+import { ArrowLeft, Heart, Sparkles, Sprout } from "lucide-react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
@@ -9,13 +9,13 @@ export const Route = createFileRoute("/")({
       { title: "به تلماه خوش اومدی | رشد شخصی" },
       {
         name: "description",
-        content: "هدف‌های کوچک بساز و نتیجه تلاش‌های خودت را ببین؛ با آرامش و بدون رقابت.",
+        content: "به خواسته‌هات برس، بدون اینکه در این مسیر خودت رو فراموش کنی.",
       },
       { property: "og:title", content: "به تلماه خوش اومدی | تلماه" },
       {
         property: "og:description",
         content:
-          "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش..",
+          "همراهی آرام و هوشمند برای رسیدن به یک هدف مشخص با قدم‌های کوچک و توجه به سلامت روان و جسم.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -27,18 +27,18 @@ export const Route = createFileRoute("/")({
 const VALUES = [
   {
     icon: Sprout,
-    title: "پیشرفت تدریجی، نه کمال‌گرایی",
-    desc: "عادت‌های کوچک بساز و هر روز رشد واقعی خودت را بدون فشار و قضاوت ببین.",
+    title: "فقط یک هدف فعال، با قدم‌های کوچک",
+    desc: "به‌جای فهرست‌های شلوغ، روی یک هدف مشخص تمرکز کن و با اقدامات سبک و قابل انجام پیش برو.",
   },
   {
     icon: Sparkles,
-    title: "الهام از مسیرهای واقعی",
-    desc: "اینجا خبری از رقابت و عدد فالوئر نیست؛ فقط تجربه‌های اصیل و انگیزه‌بخش.",
+    title: "برنامه‌ای متناسب با شرایط تو",
+    desc: "با چند سؤال کوتاه و مرحله‌به‌مرحله، برنامه‌ای واقع‌بینانه و قابل تغییر برای خودت بساز.",
   },
   {
-    icon: HeartHandshake,
-    title: "همراهی در یک فضای امن",
-    desc: "کنار آدم‌هایی با هدف‌های مشترک قدم بردار و از موفقیت‌های کوچک هم خوشحال شوید.",
+    icon: Heart,
+    title: "مراقبت از روان و جسم در کنار هدف",
+    desc: "در کنار قدم‌های اصلی، تمرین‌های کوتاه خودآگاهی و توصیه‌های ساده برای آرامش و انرژی کنارت هستند.",
   },
 ];
 
@@ -72,15 +72,15 @@ function Index() {
         </div>
 
         <p className="mb-3 rounded-full bg-gold-soft px-4 py-1 text-xs font-medium text-foreground">
-          رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش.
+          به خواسته‌هات برس، بدون اینکه در این مسیر خودت رو فراموش کنی.
         </p>
 
         <h1 className="text-4xl font-extrabold tracking-tight text-foreground md:text-6xl">
           به تلماه خوش اومدی
         </h1>
         <p className="mt-4 max-w-lg text-base leading-8 text-muted-foreground md:text-lg">
-          اینجا برای خودت قدم برمی‌داری؛ با هدف‌های کوچک، عادت‌های مثبت و دیدن نتیجه تلاش‌هایت.
-          همراهی دیگران هم هست، هر وقت خودت خواستی.
+          تلماه همراه آرام تو برای رسیدن به یک هدف مشخص است؛ با شروع سبک، اقدامات کوچک روزانه و
+          توجه به سلامت روان و جسم، بدون فشار و سرزنش.
         </p>
 
         <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
@@ -116,7 +116,7 @@ function Index() {
       </main>
 
       <footer className="mx-auto w-full max-w-4xl text-center text-xs text-muted-foreground">
-        تلماه — جشن گرفتن پیشرفت، نه کمال‌گرایی
+        تلماه — همراهی آرام برای پیشرفت واقعی
       </footer>
     </div>
   );
