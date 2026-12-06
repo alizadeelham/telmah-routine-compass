@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { HabitEditor } from "@/components/HabitEditor";
 import { GoalCard } from "@/components/GoalCard";
+import { AIGoalSetter } from "@/components/AIGoalSetter";
+import { AIProgressAnalyst } from "@/components/AIProgressAnalyst";
+import { HabitDetails } from "@/components/HabitDetails";
 import { Button } from "@/components/ui/button";
 import { INTEREST_OPTIONS, type InterestId } from "@/data/telmah-mock";
 import {
@@ -40,8 +43,17 @@ export const Route = createFileRoute("/progress")({
 });
 
 function ProgressPage() {
-  const { habits, goals, milestones, activities, today, toggleHabitToday, pauseHabit, addGoal } =
-    useTelmah();
+  const {
+    habits,
+    goals,
+    milestones,
+    activities,
+    today,
+    toggleHabitToday,
+    pauseHabit,
+    addGoal,
+    acceptGoalSuggestion,
+  } = useTelmah();
   const [showGoalForm, setShowGoalForm] = useState(false);
   const [goalTitle, setGoalTitle] = useState("");
   const [goalTarget, setGoalTarget] = useState("تا پایان ماه");
@@ -86,6 +98,12 @@ function ProgressPage() {
               هدف جدید
             </Button>
           </div>
+          <AIGoalSetter
+            onAccept={(plan) => {
+              acceptGoalSuggestion(plan);
+              toast.success("هدف خصوصی و عادت پیشنهادی به مسیرت اضافه شدند.");
+            }}
+          />
           {showGoalForm && (
             <form onSubmit={createGoal} className="telmah-card space-y-4 p-4">
               <label className="block space-y-2 text-sm">
@@ -124,21 +142,23 @@ function ProgressPage() {
               </div>
               <fieldset className="flex flex-wrap gap-3">
                 <legend className="mb-2 text-xs font-semibold">عادت‌های مرتبط</legend>
-                {habits.map((h) => (
-                  <label key={h.id} className="flex items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      className="accent-primary"
-                      checked={goalHabitIds.includes(h.id)}
-                      onChange={(e) =>
-                        setGoalHabitIds((prev) =>
-                          e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id),
-                        )
-                      }
-                    />
-                    {h.title}
-                  </label>
-                ))}
+                {habits
+                  .filter((h) => !h.deletedOn)
+                  .map((h) => (
+                    <label key={h.id} className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        className="accent-primary"
+                        checked={goalHabitIds.includes(h.id)}
+                        onChange={(e) =>
+                          setGoalHabitIds((prev) =>
+                            e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id),
+                          )
+                        }
+                      />
+                      {h.title}
+                    </label>
+                  ))}
               </fieldset>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -156,15 +176,17 @@ function ProgressPage() {
               </div>
             </form>
           )}
-          {goals.length === 0 && (
+          {goals.filter((g) => !g.deletedOn).length === 0 && (
             <p className="py-4 text-sm text-muted-foreground">
               مسیرت از یک هدف کوچک شروع می‌شود؛ هدف اولت را بساز.
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
-            {goals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} />
-            ))}
+            {goals
+              .filter((g) => !g.deletedOn)
+              .map((goal) => (
+                <GoalCard key={goal.id} goal={goal} />
+              ))}
           </div>
         </section>
         <section className="space-y-3">
@@ -172,91 +194,97 @@ function ProgressPage() {
             <h2 className="text-base font-bold">عادت‌های من</h2>
             <HabitEditor />
           </div>
-          {habits.length === 0 && (
+          {habits.filter((h) => !h.deletedOn).length === 0 && (
             <p className="py-4 text-sm text-muted-foreground">
               یک عادت کوچک و قابل انجام به مسیرت اضافه کن.
             </p>
           )}
           <div className="space-y-2.5">
-            {habits.map((habit) => (
-              <div
-                key={habit.id}
-                className="telmah-card flex flex-wrap items-center justify-between gap-3 p-4"
-              >
-                <Button
-                  variant="ghost"
-                  className="h-auto min-w-0 justify-start whitespace-normal p-0 text-right hover:bg-transparent"
-                  aria-pressed={habit.completedToday}
-                  disabled={!isHabitScheduled(habit, today) && !habit.completedToday}
-                  onClick={() => {
-                    toggleHabitToday(habit.id);
-                    if (!habit.completedToday)
-                      toast.success(`«${habit.title}» ثبت شد؛ نتیجه‌اش در گزارش مسیر دیده می‌شود.`);
-                  }}
+            {habits
+              .filter((h) => !h.deletedOn)
+              .map((habit) => (
+                <div
+                  key={habit.id}
+                  className="telmah-card flex flex-wrap items-center justify-between gap-3 p-4"
                 >
-                  <span
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full border ${habit.completedToday ? "border-primary bg-primary text-primary-foreground" : "border-sage"}`}
+                  <Button
+                    variant="ghost"
+                    className="h-auto min-w-0 justify-start whitespace-normal p-0 text-right hover:bg-transparent"
+                    aria-pressed={habit.completedToday}
+                    disabled={!isHabitScheduled(habit, today) && !habit.completedToday}
+                    onClick={() => {
+                      toggleHabitToday(habit.id);
+                      if (!habit.completedToday)
+                        toast.success(
+                          `«${habit.title}» ثبت شد؛ نتیجه‌اش در گزارش مسیر دیده می‌شود.`,
+                        );
+                    }}
                   >
-                    {habit.completedToday && <Check />}
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold">{habit.title}</span>
-                    <span className="block text-xs leading-6 text-muted-foreground">
-                      {habit.completedToday
-                        ? "امروز با موفقیت انجام شد"
-                        : habit.paused
-                          ? "متوقف‌شده؛ سوابق قبلی محفوظ‌اند"
-                          : isHabitScheduled(habit, today)
-                            ? "هر وقت آماده بودی — بدون عجله"
-                            : "امروز در برنامه نیست"}
+                    <span
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full border ${habit.completedToday ? "border-primary bg-primary text-primary-foreground" : "border-sage"}`}
+                    >
+                      {habit.completedToday && <Check />}
                     </span>
-                    {habit.description && (
+                    <span>
+                      <span className="block text-sm font-semibold">{habit.title}</span>
                       <span className="block text-xs leading-6 text-muted-foreground">
-                        {habit.description}
+                        {habit.completedToday
+                          ? "امروز با موفقیت انجام شد"
+                          : habit.paused
+                            ? "متوقف‌شده؛ سوابق قبلی محفوظ‌اند"
+                            : isHabitScheduled(habit, today)
+                              ? "هر وقت آماده بودی — بدون عجله"
+                              : "امروز در برنامه نیست"}
                       </span>
-                    )}
-                    {habit.scheduledDays && (
-                      <span className="block text-[11px] leading-6 text-muted-foreground">
-                        {habit.scheduledDays.length === 7
-                          ? "هر روز"
-                          : habit.scheduledDays
-                              .map((day) => PERSIAN_WEEKDAYS[day])
-                              .filter(Boolean)
-                              .join("، ")}
-                      </span>
-                    )}
-                  </span>
-                </Button>
-                <div className="flex items-center gap-1.5">
-                  <HabitEditor habit={habit} />
-                  <Button variant="ghost" size="sm" onClick={() => pauseHabit(habit.id)}>
-                    {habit.paused ? "ادامه عادت" : "توقف"}
+                      {habit.description && (
+                        <span className="block text-xs leading-6 text-muted-foreground">
+                          {habit.description}
+                        </span>
+                      )}
+                      {habit.scheduledDays && (
+                        <span className="block text-[11px] leading-6 text-muted-foreground">
+                          {habit.scheduledDays.length === 7
+                            ? "هر روز"
+                            : habit.scheduledDays
+                                .map((day) => PERSIAN_WEEKDAYS[day])
+                                .filter(Boolean)
+                                .join("، ")}
+                        </span>
+                      )}
+                    </span>
                   </Button>
+                  <div className="flex items-center gap-1.5">
+                    <HabitDetails habit={habit} />
+                    <HabitEditor habit={habit} />
+                    <Button variant="ghost" size="sm" onClick={() => pauseHabit(habit.id)}>
+                      {habit.paused ? "ادامه عادت" : "توقف"}
+                    </Button>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {habit.weeklyHistory.map((done, index) => {
+                      const date = days[index];
+                      const label = date
+                        ? new Intl.DateTimeFormat("fa-IR", {
+                            weekday: "short",
+                            timeZone: "UTC",
+                          }).format(new Date(`${date}T12:00:00Z`))
+                        : "";
+                      return (
+                        <span
+                          key={index}
+                          title={date ? formatJalaliDate(new Date(`${date}T12:00:00Z`)) : ""}
+                          className={`flex size-7 items-center justify-center rounded-lg text-[10px] ${done ? "bg-primary text-primary-foreground" : "bg-cream text-muted-foreground"}`}
+                        >
+                          {label.slice(0, 1)}
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex gap-1.5">
-                  {habit.weeklyHistory.map((done, index) => {
-                    const date = days[index];
-                    const label = date
-                      ? new Intl.DateTimeFormat("fa-IR", {
-                          weekday: "short",
-                          timeZone: "UTC",
-                        }).format(new Date(`${date}T12:00:00Z`))
-                      : "";
-                    return (
-                      <span
-                        key={index}
-                        title={date ? formatJalaliDate(new Date(`${date}T12:00:00Z`)) : ""}
-                        className={`flex size-7 items-center justify-center rounded-lg text-[10px] ${done ? "bg-primary text-primary-foreground" : "bg-cream text-muted-foreground"}`}
-                      >
-                        {label.slice(0, 1)}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              ))}
           </div>
         </section>
+        <AIProgressAnalyst />
         <div className="grid gap-6 md:grid-cols-2">
           <section className="py-2">
             <h2 className="text-sm font-bold">گزارش پیشرفت هفتگی</h2>

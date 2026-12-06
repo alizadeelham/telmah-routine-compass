@@ -36,3 +36,6 @@ use the editor.
 - Keep schedule versions with effective dates on habits; editing or pausing must not rewrite past report denominators.
 - Preserve /progress and /library URLs even when navigation labels or visibility change; existing bookmarks remain valid.
 - Only untouched new demo state can be replaced during onboarding; saved legacy and user-modified records are always retained.
+- Keep the three optional assistant experiences in reusable UI components backed by a typed browser-safe mock service; replacing the service later must not change consent or activity calculations.
+- Remove goals and habits with dated tombstones and retain their activity/schedule records; deleting a plan must not rewrite historical reports.
+- Accept a suggested goal and its linked scheduled habit in one confirmed state update; previewing or dismissing a suggestion must not save records.

@@ -89,7 +89,13 @@ interface TelmahContextValue extends TelmahState {
     interests: InterestId[];
     initialGoal?: string;
     initialHabit?: string;
+    scheduledDays?: number[];
+    habitDescription?: string;
   }) => void;
+  acceptGoalSuggestion: (payload: import("@/lib/telmah-ai-mock").GoalSuggestion) => void;
+  deleteHabit: (habitId: string) => void;
+  deleteGoal: (goalId: string) => void;
+  editPost: (postId: string, content: string) => void;
   toggleHabitToday: (habitId: string) => void;
   addHabit: (title: string, category: InterestId, frequencyLabel: string) => void;
   editHabit: (
@@ -247,6 +253,8 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     interests,
     initialGoal,
     initialHabit,
+    scheduledDays,
+    habitDescription,
   }) => {
     const cleanName = name.trim() || INITIAL_USER.name;
     setState((prev) => {
@@ -286,7 +294,8 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
                 weeklyHistory: [false, false, false, false, false, false, false],
                 streakDays: 0,
                 createdOn: today,
-                scheduledDays: ALL_WEEK_DAYS,
+                scheduledDays: scheduledDays?.length ? scheduledDays : ALL_WEEK_DAYS,
+                description: habitDescription ?? "",
               },
               ...baseHabits,
             ]
@@ -330,7 +339,8 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
 
   const toggleHabitToday = (habitId: string) => {
     const habit = state.habits.find((h) => h.id === habitId);
-    if (!habit || (!isHabitScheduled(habit, today) && !habit.completedToday)) return;
+    if (!habit || habit.deletedOn || (!isHabitScheduled(habit, today) && !habit.completedToday))
+      return;
     const done = state.activities.some((a) => a.habitId === habitId && a.date === today);
     const activities = done
       ? state.activities.filter((a) => !(a.habitId === habitId && a.date === today))
@@ -658,6 +668,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         reactions: { inspired: 0, bravo: 0, keepGoing: 0, lovely: 0 },
         userReactions: [],
         comments: [],
+        isOwn: true,
       };
       return { ...prev, isDemo: false, posts: [newPost, ...prev.posts] };
     });
@@ -747,6 +758,89 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const acceptGoalSuggestion: TelmahContextValue["acceptGoalSuggestion"] = (payload) => {
+    if (!payload.title.trim() || !payload.habitTitle.trim() || !payload.scheduledDays.length)
+      return;
+    const habitId = `h-${crypto.randomUUID()}`;
+    setState((prev) => ({
+      ...prev,
+      isDemo: false,
+      habits: [
+        {
+          id: habitId,
+          title: payload.habitTitle.trim(),
+          category: payload.category,
+          description: payload.description,
+          scheduledDays: payload.scheduledDays,
+          frequencyLabel: "طبق برنامه هفتگی",
+          createdOn: today,
+          completedToday: false,
+          weeklyHistory: [false, false, false, false, false, false, false],
+          streakDays: 0,
+        },
+        ...prev.habits,
+      ],
+      goals: [
+        {
+          id: `g-${crypto.randomUUID()}`,
+          title: payload.title.trim(),
+          category: payload.category,
+          targetLabel: "چهار هفته آینده",
+          isPrivate: true,
+          progress: 0,
+          activityTarget: 12,
+          createdOn: today,
+          linkedHabitIds: [habitId],
+        },
+        ...prev.goals,
+      ],
+    }));
+  };
+  const deleteHabit = (habitId: string) =>
+    setState((prev) => ({
+      ...prev,
+      isDemo: false,
+      habits: prev.habits.map((h) =>
+        h.id !== habitId
+          ? h
+          : {
+              ...h,
+              deletedOn: today,
+              paused: true,
+              scheduleHistory: [
+                ...(h.scheduleHistory ?? [
+                  {
+                    effectiveOn: h.createdOn ?? "1970-01-01",
+                    days: h.scheduledDays ?? ALL_WEEK_DAYS,
+                    paused: h.paused ?? false,
+                  },
+                ]),
+                { effectiveOn: today, days: h.scheduledDays ?? ALL_WEEK_DAYS, paused: true },
+              ],
+            },
+      ),
+    }));
+  const deleteGoal = (goalId: string) =>
+    setState((prev) => ({
+      ...prev,
+      isDemo: false,
+      goals: prev.goals.map((g) =>
+        g.id === goalId ? { ...g, deletedOn: today, paused: true } : g,
+      ),
+    }));
+  const editPost = (postId: string, content: string) => {
+    if (!content.trim()) return;
+    setState((prev) => ({
+      ...prev,
+      isDemo: false,
+      posts: prev.posts.map((p) =>
+        p.id === postId && (p.isOwn || p.authorName === prev.user.name)
+          ? { ...p, content: content.trim() }
+          : p,
+      ),
+    }));
+  };
+
   return (
     <TelmahContext.Provider
       value={{
@@ -759,6 +853,10 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         shareSuggestion,
         dismissShareSuggestion: () => setShareSuggestion(null),
         completeOnboarding,
+        acceptGoalSuggestion,
+        deleteHabit,
+        deleteGoal,
+        editPost,
         toggleHabitToday,
         addHabit,
         editHabit,

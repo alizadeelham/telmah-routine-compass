@@ -19,6 +19,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
     setGoalPlan,
     editGoal,
     pauseGoal,
+    deleteGoal,
   } = useTelmah();
   const stats = goalStats(goal, habits, activities, milestones);
   const [mode, setMode] = useState<"activity" | "milestone" | "plan" | null>(null);
@@ -28,6 +29,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
   const [expanded, setExpanded] = useState(false);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [target, setTarget] = useState(stats.target);
   const [habitIds, setHabitIds] = useState(linkedHabits(goal, habits));
   const open = (next: "activity" | "milestone" | "plan") => {
@@ -39,6 +41,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
     setTarget(stats.target);
     setHabitIds(linkedHabits(goal, habits));
     setMode(next);
+    setConfirmDelete(false);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -227,21 +230,23 @@ export function GoalCard({ goal }: { goal: Goal }) {
                 </label>
                 <fieldset className="space-y-3">
                   <legend className="mb-2 text-sm font-semibold">عادت‌های مرتبط</legend>
-                  {habits.map((h) => (
-                    <label key={h.id} className="flex items-center gap-2 text-sm">
-                      <input
-                        className="accent-primary"
-                        type="checkbox"
-                        checked={habitIds.includes(h.id)}
-                        onChange={(e) =>
-                          setHabitIds((prev) =>
-                            e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id),
-                          )
-                        }
-                      />
-                      {h.title}
-                    </label>
-                  ))}
+                  {habits
+                    .filter((h) => !h.deletedOn)
+                    .map((h) => (
+                      <label key={h.id} className="flex items-center gap-2 text-sm">
+                        <input
+                          className="accent-primary"
+                          type="checkbox"
+                          checked={habitIds.includes(h.id)}
+                          onChange={(e) =>
+                            setHabitIds((prev) =>
+                              e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id),
+                            )
+                          }
+                        />
+                        {h.title}
+                      </label>
+                    ))}
                 </fieldset>
                 <p className="text-xs leading-6 text-muted-foreground">
                   هر فعالیت مرتبط و هر نقطه عطف تکمیل‌شده یک قدم از برنامه هدف است.
@@ -282,6 +287,34 @@ export function GoalCard({ goal }: { goal: Goal }) {
               >
                 {goal.paused ? "ادامه هدف" : "توقف هدف"}
               </Button>
+            )}
+            {mode === "plan" && (
+              <div className="border-t border-border pt-3">
+                {confirmDelete ? (
+                  <div className="space-y-2">
+                    <p className="text-xs leading-6">
+                      هدف از مسیر حذف می‌شود؛ فعالیت‌ها و نقاط عطف قبلی در سوابق می‌مانند.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        deleteGoal(goal.id);
+                        setMode(null);
+                      }}
+                    >
+                      تأیید حذف هدف
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                      نگه داشتن
+                    </Button>
+                  </div>
+                ) : (
+                  <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>
+                    حذف هدف
+                  </Button>
+                )}
+              </div>
             )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setMode(null)}>

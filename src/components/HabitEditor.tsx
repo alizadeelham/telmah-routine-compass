@@ -9,7 +9,8 @@ import { PERSIAN_WEEKDAYS } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
 
 export function HabitEditor({ habit }: { habit?: Habit }) {
-  const { editHabit, createScheduledHabit } = useTelmah();
+  const { editHabit, createScheduledHabit, deleteHabit } = useTelmah();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -21,6 +22,7 @@ export function HabitEditor({ habit }: { habit?: Habit }) {
     setCategory(habit?.category ?? "mindfulness");
     setDays(habit?.scheduledDays ?? ALL_WEEK_DAYS);
     setOpen(true);
+    setConfirmDelete(false);
   };
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -116,6 +118,34 @@ export function HabitEditor({ habit }: { habit?: Habit }) {
             </fieldset>
             {!days.length && (
               <p className="text-xs text-muted-foreground">حداقل یک روز انتخاب کن.</p>
+            )}
+            {habit && (
+              <div className="border-t border-border pt-3">
+                {confirmDelete ? (
+                  <div className="space-y-2">
+                    <p className="text-xs leading-6">
+                      این عادت از برنامه حذف می‌شود؛ فعالیت‌ها و گزارش‌های قبلی حفظ می‌شوند.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        deleteHabit(habit.id);
+                        setOpen(false);
+                      }}
+                    >
+                      تأیید حذف عادت
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                      نگه داشتن
+                    </Button>
+                  </div>
+                ) : (
+                  <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>
+                    حذف عادت
+                  </Button>
+                )}
+              </div>
             )}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" type="button" onClick={() => setOpen(false)}>

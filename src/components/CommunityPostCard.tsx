@@ -9,6 +9,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Send,
+  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,11 +38,13 @@ export function CommunityPostCard({ post }: { post: CommunityPost }) {
     toggleSavedPost,
     reportPost,
     blockAuthor,
+    editPost,
   } = useTelmah();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [action, setAction] = useState<"report" | "block" | null>(null);
+  const [action, setAction] = useState<"report" | "block" | "edit" | null>(null);
+  const [editedContent, setEditedContent] = useState(post.content);
   const [reason, setReason] = useState("محتوای نامناسب");
   const style = TYPE_STYLE[post.type];
   const Icon = style.icon;
@@ -91,6 +94,20 @@ export function CommunityPostCard({ post }: { post: CommunityPost }) {
           </Button>
           {menuOpen && (
             <div className="absolute end-0 top-10 z-10 w-48 rounded-lg border border-border bg-popover p-1">
+              {(post.isOwn || post.authorName === user.name) && (
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start text-xs"
+                  onClick={() => {
+                    setEditedContent(post.content);
+                    setAction("edit");
+                    setMenuOpen(false);
+                  }}
+                >
+                  <Pencil />
+                  ویرایش پست من
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 className="w-full justify-start text-xs"
@@ -207,13 +224,28 @@ export function CommunityPostCard({ post }: { post: CommunityPost }) {
       >
         <DialogContent dir="rtl">
           <DialogTitle>
-            {action === "report" ? "گزارش محتوای نامناسب" : `مسدودسازی ${post.authorName}`}
+            {action === "edit"
+              ? "ویرایش پست من"
+              : action === "report"
+                ? "گزارش محتوای نامناسب"
+                : `مسدودسازی ${post.authorName}`}
           </DialogTitle>
           <DialogDescription className="leading-7">
-            {action === "report"
-              ? "در نسخه فعلی، این پست برای تو پنهان و انتخابت در همین مرورگر ثبت می‌شود؛ گزارشی به مدیر ارسال نمی‌شود."
-              : "پست‌های این نویسنده در خانه و گروه‌ها هم برای تو پنهان می‌شوند. از پروفایل می‌توانی رفع مسدودسازی کنی."}
+            {action === "edit"
+              ? "متن تازه فقط با تأیید تو جایگزین می‌شود."
+              : action === "report"
+                ? "در نسخه فعلی، این پست برای تو پنهان و انتخابت در همین مرورگر ثبت می‌شود؛ گزارشی به مدیر ارسال نمی‌شود."
+                : "پست‌های این نویسنده در خانه و گروه‌ها هم برای تو پنهان می‌شوند. از پروفایل می‌توانی رفع مسدودسازی کنی."}
           </DialogDescription>
+          {action === "edit" && (
+            <textarea
+              className="telmah-input"
+              aria-label="متن تازه پست"
+              rows={5}
+              value={editedContent}
+              onChange={(e) => setEditedContent(e.target.value)}
+            />
+          )}
           {action === "report" && (
             <label className="space-y-2 text-sm">
               <span>دلیل گزارش</span>
@@ -234,13 +266,19 @@ export function CommunityPostCard({ post }: { post: CommunityPost }) {
               انصراف
             </Button>
             <Button
+              disabled={action === "edit" && !editedContent.trim()}
               onClick={() => {
-                if (action === "report") reportPost(post.id, reason);
+                if (action === "edit") editPost(post.id, editedContent);
+                else if (action === "report") reportPost(post.id, reason);
                 else blockAuthor(post.authorName);
                 setAction(null);
               }}
             >
-              {action === "report" ? "ثبت و پنهان کردن" : "مسدودسازی"}
+              {action === "edit"
+                ? "ذخیره تغییرات"
+                : action === "report"
+                  ? "ثبت و پنهان کردن"
+                  : "مسدودسازی"}
             </Button>
           </div>
         </DialogContent>

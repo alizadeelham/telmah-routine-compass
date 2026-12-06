@@ -25,6 +25,47 @@ afterEach(() => {
 });
 
 describe("Consent and persistence", () => {
+  it("only confirmed suggestion acceptance creates a private goal and its linked scheduled habit", () => {
+    const beforeGoals = state().goals.length;
+    const beforeHabits = state().habits.length;
+    const beforePosts = state().posts.length;
+    act(() =>
+      state().acceptGoalSuggestion({
+        title: "هدف انتخابی",
+        habitTitle: "۵ دقیقه مطالعه",
+        category: "reading",
+        description: "قبل از خواب",
+        scheduledDays: [0, 2, 4],
+      }),
+    );
+    expect(state().goals).toHaveLength(beforeGoals + 1);
+    expect(state().habits).toHaveLength(beforeHabits + 1);
+    expect(state().goals[0]?.isPrivate).toBe(true);
+    expect(state().goals[0]?.linkedHabitIds).toEqual([state().habits[0]?.id]);
+    expect(state().habits[0]?.scheduledDays).toEqual([0, 2, 4]);
+    expect(state().goals[0]?.progress).toBe(0);
+    expect(state().posts).toHaveLength(beforePosts);
+  });
+  it("removing plans retains dated activity records", () => {
+    const before = state().activities;
+    act(() => state().deleteHabit("h-1"));
+    act(() => state().deleteGoal("g-1"));
+    expect(state().habits.find((h) => h.id === "h-1")?.deletedOn).toBe(state().today);
+    expect(state().goals.find((g) => g.id === "g-1")?.deletedOn).toBe(state().today);
+    expect(state().activities).toEqual(before);
+    act(() => state().toggleHabitToday("h-1"));
+    expect(state().activities).toEqual(before);
+  });
+  it("editing a post cannot change another author's post", () => {
+    const previous = state().posts.find((p) => p.id === "p-1")?.content;
+    act(() => state().editPost("p-1", "متن غیرمجاز"));
+    expect(state().posts.find((p) => p.id === "p-1")?.content).toBe(previous);
+    act(() => state().createPost({ type: "journey", content: "متن خودم" }));
+    const id = state().posts[0]?.id;
+    if (!id) throw new Error("Missing own post");
+    act(() => state().editPost(id, "متن ویرایش‌شده"));
+    expect(state().posts.find((p) => p.id === id)?.content).toBe("متن ویرایش‌شده");
+  });
   it("onboarding gives a new user one private goal and one linked habit, without community participation", () => {
     act(() =>
       state().completeOnboarding({

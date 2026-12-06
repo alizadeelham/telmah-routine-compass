@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
+import { AIGoalSetter } from "@/components/AIGoalSetter";
+import type { GoalSuggestion } from "@/lib/telmah-ai-mock";
 import { INTEREST_OPTIONS, type InterestId } from "@/data/telmah-mock";
 import { toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
@@ -36,6 +38,7 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const { user, completeOnboarding } = useTelmah();
   const [step, setStep] = useState(1);
+  const [acceptedPlan, setAcceptedPlan] = useState<GoalSuggestion | null>(null);
 
   const [interests, setInterests] = useState<InterestId[]>([user.interests[0] ?? "mindfulness"]);
   const [initialGoal, setInitialGoal] = useState("ساختن یک روتین صبحگاهی آرام و منظم");
@@ -46,7 +49,15 @@ function OnboardingPage() {
   const toggleInterest = (id: InterestId) => setInterests([id]);
 
   const handleFinish = () => {
-    completeOnboarding({ name: user.name, interests, initialGoal, initialHabit });
+    completeOnboarding({
+      name: user.name,
+      interests,
+      initialGoal,
+      initialHabit,
+      ...(acceptedPlan
+        ? { scheduledDays: acceptedPlan.scheduledDays, habitDescription: acceptedPlan.description }
+        : {}),
+    });
     void navigate({ to: "/home" });
   };
 
@@ -117,6 +128,16 @@ function OnboardingPage() {
                 placeholder="مثلاً آرام‌تر شروع کردن صبح‌ها و خواب منظم‌تر"
                 className="w-full resize-none rounded-2xl border border-input bg-background px-4 py-3 text-sm leading-7 outline-none focus:border-primary"
               />
+              <AIGoalSetter
+                initialAspiration={initialGoal}
+                category={interests[0] ?? "mindfulness"}
+                onAccept={(plan) => {
+                  setAcceptedPlan(plan);
+                  setInitialGoal(plan.title);
+                  setInitialHabit(plan.habitTitle);
+                  setStep(3);
+                }}
+              />
             </div>
           )}
 
@@ -127,6 +148,11 @@ function OnboardingPage() {
                 بهترین عادت‌ها آن‌هایی هستند که انجام دادنشان ساده و دلپذیر باشد.
               </p>
               <div className="space-y-2">
+                {acceptedPlan && (
+                  <p className="border-s-2 border-s-sage ps-3 text-sm leading-7">
+                    عادت انتخابی: {initialHabit} · {acceptedPlan.description}
+                  </p>
+                )}
                 {SUGGESTED_HABITS.map((habit) => {
                   const active = initialHabit === habit;
                   return (
@@ -134,7 +160,10 @@ function OnboardingPage() {
                       variant="ghost"
                       key={habit}
                       type="button"
-                      onClick={() => setInitialHabit(habit)}
+                      onClick={() => {
+                        setInitialHabit(habit);
+                        setAcceptedPlan(null);
+                      }}
                       className={`h-auto whitespace-normal flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors ${
                         active
                           ? "border-primary bg-sage-light font-semibold"
@@ -147,6 +176,17 @@ function OnboardingPage() {
                   );
                 })}
               </div>
+              <label className="block space-y-2 text-sm">
+                <span>یا عادت دلخواه خودت را بنویس</span>
+                <input
+                  className="telmah-input"
+                  value={initialHabit}
+                  onChange={(e) => {
+                    setInitialHabit(e.target.value);
+                    setAcceptedPlan(null);
+                  }}
+                />
+              </label>
             </div>
           )}
 
@@ -181,6 +221,7 @@ function OnboardingPage() {
                 variant="ghost"
                 type="button"
                 onClick={handleFinish}
+                disabled={!initialHabit.trim()}
                 className="h-auto inline-flex items-center gap-1.5 rounded-2xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
               >
                 <span>ورود به خانه تلماه</span>

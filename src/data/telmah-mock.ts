@@ -31,6 +31,7 @@ export interface Habit {
   paused?: boolean;
   createdOn?: string;
   scheduleHistory?: { effectiveOn: string; days: number[]; paused: boolean }[];
+  deletedOn?: string;
 }
 
 export interface Goal {
@@ -44,6 +45,7 @@ export interface Goal {
   activityTarget?: number;
   createdOn?: string;
   paused?: boolean;
+  deletedOn?: string;
 }
 
 export interface PostComment {
@@ -68,6 +70,7 @@ export interface CommunityPost {
   userReactions: ReactionKey[];
   comments: PostComment[];
   isInspiration?: boolean;
+  isOwn?: boolean;
 }
 
 export interface CommunityGroup {

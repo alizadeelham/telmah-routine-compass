@@ -9,3 +9,8 @@
 - [x] Improve community post types, groups/challenges and local safety controls.
 - [x] Prioritize today's habits and distinguish daily progress, weekly consistency and inspiration.
 - [x] Review all existing pages, test flows on desktop/mobile and preserve routes and identity.
+## Final MVP refinement
+- [x] Simplify Home around today's habits, contextual sample coach and a small personal summary.
+- [x] Integrate reusable mock Goal Setter in onboarding/My Path, Progress Analyst and habit coach/details.
+- [x] Complete confirmed goal/habit removal and own-post editing without losing historical records.
+- [x] Verify mock consent, data-driven insights, preserved routes and mobile/desktop flows.
