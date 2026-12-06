@@ -26,6 +26,11 @@ export interface Habit {
   completedToday: boolean;
   weeklyHistory: boolean[];
   streakDays: number;
+  description?: string;
+  scheduledDays?: number[];
+  paused?: boolean;
+  createdOn?: string;
+  scheduleHistory?: { effectiveOn: string; days: number[]; paused: boolean }[];
 }
 
 export interface Goal {
@@ -38,6 +43,7 @@ export interface Goal {
   linkedHabitIds?: string[];
   activityTarget?: number;
   createdOn?: string;
+  paused?: boolean;
 }
 
 export interface PostComment {

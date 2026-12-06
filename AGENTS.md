@@ -33,3 +33,6 @@ use the editor.
 - Preserve the existing prototype's local storage and migrate its state additively; this UX revision must not replace existing user data or imply a live community backend.
 - Sharing suggestions only prepare an editable draft and never create a post; explicit publication is the consent boundary.
 - Use the same post component in the public feed and group feed; moderation and visual treatments must apply to both.
+- Keep schedule versions with effective dates on habits; editing or pausing must not rewrite past report denominators.
+- Preserve /progress and /library URLs even when navigation labels or visibility change; existing bookmarks remain valid.
+- Only untouched new demo state can be replaced during onboarding; saved legacy and user-modified records are always retained.

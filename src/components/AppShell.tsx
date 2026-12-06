@@ -1,15 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookOpen, Home, Plus, Sprout, User, Users } from "lucide-react";
+import { Home, Sprout, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
 import { ShareAchievement } from "@/components/ShareAchievement";
+import { Button } from "@/components/ui/button";
 
 const NAV_ITEMS = [
   { to: "/home", label: "خانه", icon: Home },
-  { to: "/progress", label: "پیشرفت من", icon: Sprout },
+  { to: "/progress", label: "مسیر من", icon: Sprout },
   { to: "/community", label: "همراهان", icon: Users },
-  { to: "/library", label: "کتابخانه رشد", icon: BookOpen },
-  { to: "/profile", label: "پروفایل من", icon: User },
 ] as const;
 
 export function AppShell({
@@ -64,13 +63,9 @@ export function AppShell({
             </nav>
           </div>
 
-          <Link
-            to="/create-post"
-            className="flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-95"
-          >
-            <Plus className="h-4 w-4" />
-            <span>ثبت تجربه جدید</span>
-          </Link>
+          <p className="px-3 text-xs leading-7 text-muted-foreground">
+            رشد خودت رو ببین؛ هر قدم کوچک، برای خودت.
+          </p>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-10">
@@ -90,7 +85,20 @@ export function AppShell({
                 )}
               </div>
             </div>
-            {action && <div className="shrink-0">{action}</div>}
+            <div className="flex shrink-0 items-center gap-2">
+              {action && <div>{action}</div>}
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className="rounded-full bg-sage-light/50"
+                title="پروفایل و تنظیمات"
+              >
+                <Link to="/profile" aria-label="پروفایل و تنظیمات">
+                  <User />
+                </Link>
+              </Button>
+            </div>
           </header>
 
           <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5 md:px-8 md:py-7">
@@ -103,7 +111,7 @@ export function AppShell({
         aria-label="ناوبری پایین"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-2 pb-2 pt-1.5 backdrop-blur-md md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.to;
             const Icon = item.icon;

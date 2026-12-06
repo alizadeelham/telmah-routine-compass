@@ -81,8 +81,8 @@
 
 :root {
   --radius: 1rem;
-  --background: oklch(0.982 0.008 90);
-  --foreground: oklch(0.338 0.016 148);
+  --background: oklch(0.981502 0.006687 97.3503);
+  --foreground: oklch(0.342748 0.014915 153.115);
   --card: oklch(0.996 0.004 90);
   --card-foreground: oklch(0.338 0.016 148);
   --popover: oklch(0.996 0.004 90);
@@ -100,11 +100,11 @@
   --border: oklch(0.905 0.018 110);
   --input: oklch(0.915 0.016 105);
   --ring: oklch(0.758 0.048 131);
-  --sage: oklch(0.758 0.048 131);
-  --sage-light: oklch(0.916 0.028 131);
-  --gold: oklch(0.785 0.115 84);
+  --sage: oklch(0.764139 0.047061 130.9762);
+  --sage-light: oklch(0.914724 0.026774 132.9872);
+  --gold: oklch(0.784481 0.112139 86.7421);
   --gold-soft: oklch(0.945 0.042 86);
-  --cream: oklch(0.957 0.018 82);
+  --cream: oklch(0.959546 0.01716 84.5872);
   --overlay: oklch(0.25 0.015 148 / 35%);
   --chart-1: oklch(0.64 0.068 134);
   --chart-2: oklch(0.785 0.115 84);

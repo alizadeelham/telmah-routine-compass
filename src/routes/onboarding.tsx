@@ -13,7 +13,7 @@ export const Route = createFileRoute("/onboarding")({
       { title: "شروع مسیر | تلماه" },
       {
         name: "description",
-        content: "پروفایل کوتاهت را بساز و اولین عادت کوچک مسیرت را انتخاب کن.",
+        content: "با یک حوزه، یک هدف و یک عادت کوچک مسیر رشد خودت را شروع کن.",
       },
       { property: "og:title", content: "شروع مسیر | تلماه" },
       { property: "og:description", content: "شروع مسیر رشد فردی در تلماه." },
@@ -36,21 +36,17 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const { user, completeOnboarding } = useTelmah();
   const [step, setStep] = useState(1);
-  const [name, setName] = useState(user.name);
-  const [interests, setInterests] = useState<InterestId[]>(user.interests);
+
+  const [interests, setInterests] = useState<InterestId[]>([user.interests[0] ?? "mindfulness"]);
   const [initialGoal, setInitialGoal] = useState("ساختن یک روتین صبحگاهی آرام و منظم");
   const [initialHabit, setInitialHabit] = useState(
     SUGGESTED_HABITS[0] ?? "۱۰ دقیقه مدیتیشن صبحگاهی",
   );
 
-  const toggleInterest = (id: InterestId) => {
-    setInterests((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
+  const toggleInterest = (id: InterestId) => setInterests([id]);
 
   const handleFinish = () => {
-    completeOnboarding({ name, interests, initialGoal, initialHabit });
+    completeOnboarding({ name: user.name, interests, initialGoal, initialHabit });
     void navigate({ to: "/home" });
   };
 
@@ -63,12 +59,12 @@ function OnboardingPage() {
             <span className="text-base font-bold">تلماه</span>
           </div>
           <span className="rounded-full bg-card px-3 py-1 text-xs text-muted-foreground border border-border">
-            قدم {toPersianDigits(step)} از {toPersianDigits(4)}
+            قدم {toPersianDigits(step)} از {toPersianDigits(3)}
           </span>
         </div>
 
         <div className="mb-6 flex gap-2">
-          {[1, 2, 3, 4].map((num) => (
+          {[1, 2, 3].map((num) => (
             <div
               key={num}
               className={`h-1.5 flex-1 rounded-full transition-colors ${
@@ -81,26 +77,8 @@ function OnboardingPage() {
         <div className="telmah-card p-6 md:p-8">
           {step === 1 && (
             <div className="space-y-4">
-              <h1 className="text-2xl font-bold">دوست داری با چه نامی صدات کنیم؟</h1>
-              <p className="text-sm text-muted-foreground">
-                این نام نمایشی تو در فضای همراهان است. هر زمان بخواهی می‌توانی تغییرش دهی.
-              </p>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="مثلاً سارا رادمنش"
-                className="w-full rounded-2xl border border-input bg-background px-4 py-3.5 text-sm outline-none focus:border-primary"
-              />
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-4">
-              <h1 className="text-2xl font-bold">کدام حوزه‌ها برایت مهم‌ترند؟</h1>
-              <p className="text-sm text-muted-foreground">
-                چند مورد را انتخاب کن تا محتوا و گروه‌های مرتبط‌تری به تو نشان دهیم.
-              </p>
+              <h1 className="text-2xl font-bold">کدام حوزه برایت مهم‌تر است؟</h1>
+              <p className="text-sm text-muted-foreground">یک حوزه را برای شروع مسیرت انتخاب کن.</p>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {INTEREST_OPTIONS.map((opt) => {
                   const selected = interests.includes(opt.id);
@@ -125,13 +103,14 @@ function OnboardingPage() {
             </div>
           )}
 
-          {step === 3 && (
+          {step === 2 && (
             <div className="space-y-4">
               <h1 className="text-2xl font-bold">هدف اولیه تو در این فصل چیست؟</h1>
               <p className="text-sm text-muted-foreground">
                 یک هدف ساده و واقع‌بینانه بنویس؛ لازم نیست بزرگ یا بی‌نقص باشد.
               </p>
               <textarea
+                aria-label="هدف اولیه"
                 rows={3}
                 value={initialGoal}
                 onChange={(e) => setInitialGoal(e.target.value)}
@@ -141,7 +120,7 @@ function OnboardingPage() {
             </div>
           )}
 
-          {step === 4 && (
+          {step === 3 && (
             <div className="space-y-4">
               <h1 className="text-2xl font-bold">یک عادت کوچک برای شروع انتخاب کن</h1>
               <p className="text-sm text-muted-foreground">
@@ -186,10 +165,11 @@ function OnboardingPage() {
               <span />
             )}
 
-            {step < 4 ? (
+            {step < 3 ? (
               <Button
                 variant="ghost"
                 type="button"
+                disabled={step === 2 && !initialGoal.trim()}
                 onClick={() => setStep((s) => s + 1)}
                 className="h-auto inline-flex items-center gap-1.5 rounded-2xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
               >

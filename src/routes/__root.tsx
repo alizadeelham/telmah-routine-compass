@@ -79,13 +79,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "تلماه | کامیونیتی رشد فردی و سبک زندگی آرام" },
-      { name: "description", content: "رشد کن، پیشرفتت رو ببین و از رشد دیگران الهام بگیر." },
+      { title: "تلماه | رشد شخصی و عادت‌های کوچک" },
+      { name: "description", content: "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش." },
       { name: "author", content: "تلماه" },
-      { property: "og:title", content: "تلماه | کامیونیتی رشد فردی و سبک زندگی آرام" },
+      { property: "og:title", content: "تلماه | رشد شخصی و عادت‌های کوچک" },
       {
         property: "og:description",
-        content: "رشد کن، پیشرفتت رو ببین و از رشد دیگران الهام بگیر.",
+        content: "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -1,4 +1,9 @@
 # Telmah UX improvements
+- [x] Apply the uploaded personal-growth-first MVP brief while preserving data and existing routes.
+- [x] Three main navigation items, profile in header and optional library access.
+- [x] Scheduled habits with description, edit/pause/resume; goal edit/pause/resume and private defaults.
+- [x] Daily action/result, personal weekly trend, relevant simple suggestion, optional inspiration.
+- [x] Three-step onboarding with one interest, goal and habit; verify mobile/desktop and regression tests.
 - [x] Replace manual goal percentages with dated activities, linked habits and milestones; align reports.
 - [x] Add optional achievement sharing with an editable preview and explicit publication.
 - [x] Improve community post types, groups/challenges and local safety controls.

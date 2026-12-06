@@ -25,6 +25,110 @@ afterEach(() => {
 });
 
 describe("Consent and persistence", () => {
+  it("onboarding gives a new user one private goal and one linked habit, without community participation", () => {
+    act(() =>
+      state().completeOnboarding({
+        name: "همراه",
+        interests: ["reading"],
+        initialGoal: "هدف شروع من",
+        initialHabit: "دو دقیقه مطالعه",
+      }),
+    );
+    expect(state().goals).toHaveLength(1);
+    expect(state().habits).toHaveLength(1);
+    expect(state().goals[0]?.isPrivate).toBe(true);
+    expect(state().goals[0]?.linkedHabitIds).toEqual([state().habits[0]?.id]);
+    expect(state().activities).toHaveLength(0);
+    expect(state().groups.filter((g) => g.joined)).toHaveLength(0);
+    expect(state().habits[0]?.streakDays).toBe(0);
+    expect(state().user.privacy.showAchievements).toBe(false);
+    expect(state().user.privacy.showGroups).toBe(false);
+  });
+  it("onboarding retains user-modified data instead of replacing it with a blank journey", () => {
+    act(() => state().logGoalActivity("g-1", "فعالیت شخصی قبلی"));
+    const before = state().goals.length;
+    act(() =>
+      state().completeOnboarding({
+        name: "همراه",
+        interests: ["reading"],
+        initialGoal: "هدف جدید",
+        initialHabit: "مطالعه کوچک",
+      }),
+    );
+    expect(state().goals).toHaveLength(before + 1);
+    expect(state().activities.some((a) => a.title === "فعالیت شخصی قبلی")).toBe(true);
+  });
+  it("editing or pausing a habit preserves its dated records and resumes later", () => {
+    const before = state().activities.filter((a) => a.habitId === "h-1").length;
+    act(() =>
+      state().editHabit("h-1", {
+        title: "مدیتیشن تازه",
+        description: "یک توضیح خصوصی",
+        category: "mindfulness",
+        scheduledDays: [0, 1],
+      }),
+    );
+    expect(state().habits.find((h) => h.id === "h-1")?.description).toBe("یک توضیح خصوصی");
+    act(() => state().pauseHabit("h-1"));
+    expect(state().habits.find((h) => h.id === "h-1")?.paused).toBe(true);
+    expect(state().activities.filter((a) => a.habitId === "h-1")).toHaveLength(before);
+    act(() => state().pauseHabit("h-1"));
+    expect(state().habits.find((h) => h.id === "h-1")?.paused).toBe(false);
+  });
+  it("a paused goal rejects activities while preserving previous progress", () => {
+    const before = state().activities.length;
+    act(() => state().editGoal("g-1", "عنوان تازه", "این ماه", true));
+    expect(state().goals.find((g) => g.id === "g-1")?.title).toBe("عنوان تازه");
+    act(() => state().pauseGoal("g-1"));
+    act(() => state().logGoalActivity("g-1", "نباید ثبت شود"));
+    expect(state().activities).toHaveLength(before);
+    act(() => state().pauseGoal("g-1"));
+    act(() => state().logGoalActivity("g-1", "ادامه مسیر"));
+    expect(state().activities).toHaveLength(before + 1);
+  });
+  it("an unscheduled habit cannot be recorded as today's planned activity", () => {
+    const weekday = (new Date(`${state().today}T12:00:00Z`).getUTCDay() + 1) % 7;
+    act(() =>
+      state().createScheduledHabit({
+        title: "روز دیگر",
+        description: "",
+        category: "reading",
+        scheduledDays: [(weekday + 1) % 7],
+      }),
+    );
+    const created = state().habits.find((h) => h.title === "روز دیگر");
+    if (!created) throw new Error("Missing habit");
+    act(() => state().toggleHabitToday(created.id));
+    expect(state().activities.some((a) => a.habitId === created.id)).toBe(false);
+  });
+  it("editing a custom schedule keeps its original schedule version", () => {
+    act(() =>
+      state().createScheduledHabit({
+        title: "برنامه قبلی",
+        description: "",
+        category: "reading",
+        scheduledDays: [0, 2],
+      }),
+    );
+    const habit = state().habits.find((h) => h.title === "برنامه قبلی");
+    if (!habit) throw new Error("Missing habit");
+    act(() =>
+      state().editHabit(habit.id, {
+        title: habit.title,
+        description: "",
+        category: "reading",
+        scheduledDays: [1, 3],
+      }),
+    );
+    expect(state().habits.find((h) => h.id === habit.id)?.scheduleHistory?.[0]?.days).toEqual([
+      0, 2,
+    ]);
+    expect(
+      state()
+        .habits.find((h) => h.id === habit.id)
+        ?.scheduleHistory?.at(-1)?.days,
+    ).toEqual([1, 3]);
+  });
   it("completing a private milestone prepares a suggestion but never publishes", () => {
     const before = state().posts.length;
     act(() => state().addMilestone("g-3", "private-unique-title", "private-note"));
@@ -96,7 +200,11 @@ describe("Consent and persistence", () => {
     };
     cleanup();
     window.localStorage.setItem("telmah_mvp_state_v1", JSON.stringify(legacy));
-    render(<TelmahProvider><Probe /></TelmahProvider>);
+    render(
+      <TelmahProvider>
+        <Probe />
+      </TelmahProvider>,
+    );
     expect(state().user.name).toBe("نام قبلی کاربر");
     expect(state().posts).toHaveLength(legacy.posts.length);
     expect(state().activities.length).toBeGreaterThan(0);

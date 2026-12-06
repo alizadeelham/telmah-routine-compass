@@ -3,14 +3,21 @@ import { Award, CalendarDays, Check, Plus, Target } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { HabitEditor } from "@/components/HabitEditor";
 import { GoalCard } from "@/components/GoalCard";
 import { Button } from "@/components/ui/button";
 import { INTEREST_OPTIONS, type InterestId } from "@/data/telmah-mock";
-import { periodStats, persianMonthDays, recentDays } from "@/lib/activity-progress";
+import {
+  habitPeriodStats,
+  isHabitScheduled,
+  persianMonthDays,
+  recentDays,
+} from "@/lib/activity-progress";
 import {
   formatJalaliDate,
   formatJalaliMonthYear,
   PERSIAN_WEEKDAYS_SHORT,
+  PERSIAN_WEEKDAYS,
   toPersianDigits,
 } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
@@ -18,12 +25,12 @@ import { useTelmah } from "@/lib/telmah-store";
 export const Route = createFileRoute("/progress")({
   head: () => ({
     meta: [
-      { title: "پیشرفت من | تلماه" },
+      { title: "مسیر من | تلماه" },
       {
         name: "description",
-        content: "اهداف شخصی، عادت‌های فعال، تقویم فعالیت‌ها و گزارش رشد در تلماه.",
+        content: "اهداف شخصی، عادت‌های من، تقویم فعالیت‌ها و گزارش رشد در تلماه.",
       },
-      { property: "og:title", content: "پیشرفت من | تلماه" },
+      { property: "og:title", content: "مسیر من | تلماه" },
       { property: "og:description", content: "ثبت و مشاهده رشد شخصی بدون قضاوت و مقایسه." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -33,41 +40,29 @@ export const Route = createFileRoute("/progress")({
 });
 
 function ProgressPage() {
-  const { habits, goals, milestones, activities, today, toggleHabitToday, addHabit, addGoal } =
+  const { habits, goals, milestones, activities, today, toggleHabitToday, pauseHabit, addGoal } =
     useTelmah();
-  const [showHabitForm, setShowHabitForm] = useState(false);
-  const [habitTitle, setHabitTitle] = useState("");
-  const [habitFreq, setHabitFreq] = useState("هر روز");
-  const [habitCat, setHabitCat] = useState<InterestId>("mindfulness");
   const [showGoalForm, setShowGoalForm] = useState(false);
   const [goalTitle, setGoalTitle] = useState("");
   const [goalTarget, setGoalTarget] = useState("تا پایان ماه");
   const [goalCat, setGoalCat] = useState<InterestId>("self-growth");
-  const [goalPrivate, setGoalPrivate] = useState(false);
+  const [goalPrivate, setGoalPrivate] = useState(true);
   const [goalHabitIds, setGoalHabitIds] = useState<string[]>([]);
-  const createHabit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!habitTitle.trim()) return;
-    addHabit(habitTitle, habitCat, habitFreq);
-    setHabitTitle("");
-    setShowHabitForm(false);
-    toast.success("عادت جدید به مسیرت اضافه شد.");
-  };
   const createGoal = (e: FormEvent) => {
     e.preventDefault();
     if (!goalTitle.trim()) return;
     addGoal(goalTitle, goalCat, goalTarget, goalPrivate, goalHabitIds);
     setGoalTitle("");
-    setGoalPrivate(false);
+    setGoalPrivate(true);
     setGoalHabitIds([]);
     setShowGoalForm(false);
     toast.success("هدف جدید ثبت شد.");
   };
   const days = recentDays(today);
-  const weekly = periodStats(activities, days, habits.length);
+  const weekly = habitPeriodStats(activities, days, habits);
   const calendar = persianMonthDays(today);
   const monthDays = calendar.filter((d) => d.date <= today).map((d) => d.date);
-  const monthly = periodStats(activities, monthDays, habits.length);
+  const monthly = habitPeriodStats(activities, monthDays, habits);
   const firstDate = calendar[0]?.date;
   const calendarOffset = firstDate ? (new Date(`${firstDate}T12:00:00Z`).getUTCDay() + 1) % 7 : 0;
   const weeks = Array.from({ length: Math.ceil(calendar.length / 7) }, (_, index) => {
@@ -75,10 +70,10 @@ function ProgressPage() {
       .slice(index * 7, index * 7 + 7)
       .filter((d) => d.date <= today)
       .map((d) => d.date);
-    return { index, dates, ...periodStats(activities, dates, habits.length) };
+    return { index, dates, ...habitPeriodStats(activities, dates, habits) };
   });
   return (
-    <AppShell title="پیشرفت من" subtitle="هر قدم کوچک، بخشی از مسیر رشد توست">
+    <AppShell title="مسیر من" subtitle="هر قدم کوچک، بخشی از مسیر رشد توست">
       <div className="space-y-7">
         <section className="space-y-3">
           <div className="flex items-center justify-between">
@@ -161,7 +156,12 @@ function ProgressPage() {
               </div>
             </form>
           )}
-          <div className="grid gap-3 md:grid-cols-3">
+          {goals.length === 0 && (
+            <p className="py-4 text-sm text-muted-foreground">
+              مسیرت از یک هدف کوچک شروع می‌شود؛ هدف اولت را بساز.
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
             {goals.map((goal) => (
               <GoalCard key={goal.id} goal={goal} />
             ))}
@@ -169,48 +169,13 @@ function ProgressPage() {
         </section>
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">عادت‌های فعال</h2>
-            <Button size="sm" variant="secondary" onClick={() => setShowHabitForm((v) => !v)}>
-              <Plus />
-              افزودن عادت
-            </Button>
+            <h2 className="text-base font-bold">عادت‌های من</h2>
+            <HabitEditor />
           </div>
-          {showHabitForm && (
-            <form className="telmah-card space-y-3 p-4" onSubmit={createHabit}>
-              <label className="block space-y-2 text-xs">
-                <span>نام عادت</span>
-                <input
-                  className="telmah-input"
-                  required
-                  value={habitTitle}
-                  onChange={(e) => setHabitTitle(e.target.value)}
-                  placeholder="مثلاً ۱۰ دقیقه کشش صبحگاهی"
-                />
-              </label>
-              <div className="flex flex-wrap gap-3">
-                <select
-                  aria-label="حوزه عادت"
-                  className="telmah-input sm:w-auto"
-                  value={habitCat}
-                  onChange={(e) => setHabitCat(e.target.value as InterestId)}
-                >
-                  {INTEREST_OPTIONS.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  aria-label="زمان انجام عادت"
-                  className="telmah-input min-w-0 flex-1"
-                  value={habitFreq}
-                  onChange={(e) => setHabitFreq(e.target.value)}
-                />
-                <Button type="submit" size="sm">
-                  ذخیره عادت
-                </Button>
-              </div>
-            </form>
+          {habits.length === 0 && (
+            <p className="py-4 text-sm text-muted-foreground">
+              یک عادت کوچک و قابل انجام به مسیرت اضافه کن.
+            </p>
           )}
           <div className="space-y-2.5">
             {habits.map((habit) => (
@@ -222,7 +187,12 @@ function ProgressPage() {
                   variant="ghost"
                   className="h-auto min-w-0 justify-start whitespace-normal p-0 text-right hover:bg-transparent"
                   aria-pressed={habit.completedToday}
-                  onClick={() => toggleHabitToday(habit.id)}
+                  disabled={!isHabitScheduled(habit, today) && !habit.completedToday}
+                  onClick={() => {
+                    toggleHabitToday(habit.id);
+                    if (!habit.completedToday)
+                      toast.success(`«${habit.title}» ثبت شد؛ نتیجه‌اش در گزارش مسیر دیده می‌شود.`);
+                  }}
                 >
                   <span
                     className={`flex size-7 shrink-0 items-center justify-center rounded-full border ${habit.completedToday ? "border-primary bg-primary text-primary-foreground" : "border-sage"}`}
@@ -234,10 +204,35 @@ function ProgressPage() {
                     <span className="block text-xs leading-6 text-muted-foreground">
                       {habit.completedToday
                         ? "امروز با موفقیت انجام شد"
-                        : "هر وقت آماده بودی — بدون عجله"}
+                        : habit.paused
+                          ? "متوقف‌شده؛ سوابق قبلی محفوظ‌اند"
+                          : isHabitScheduled(habit, today)
+                            ? "هر وقت آماده بودی — بدون عجله"
+                            : "امروز در برنامه نیست"}
                     </span>
+                    {habit.description && (
+                      <span className="block text-xs leading-6 text-muted-foreground">
+                        {habit.description}
+                      </span>
+                    )}
+                    {habit.scheduledDays && (
+                      <span className="block text-[11px] leading-6 text-muted-foreground">
+                        {habit.scheduledDays.length === 7
+                          ? "هر روز"
+                          : habit.scheduledDays
+                              .map((day) => PERSIAN_WEEKDAYS[day])
+                              .filter(Boolean)
+                              .join("، ")}
+                      </span>
+                    )}
                   </span>
                 </Button>
+                <div className="flex items-center gap-1.5">
+                  <HabitEditor habit={habit} />
+                  <Button variant="ghost" size="sm" onClick={() => pauseHabit(habit.id)}>
+                    {habit.paused ? "ادامه عادت" : "توقف"}
+                  </Button>
+                </div>
                 <div className="flex gap-1.5">
                   {habit.weeklyHistory.map((done, index) => {
                     const date = days[index];
@@ -274,7 +269,7 @@ function ProgressPage() {
             </p>
             <div className="mt-4 flex h-40 items-end gap-2">
               {days.map((date) => {
-                const stats = periodStats(activities, [date], habits.length);
+                const stats = habitPeriodStats(activities, [date], habits);
                 const label = new Intl.DateTimeFormat("fa-IR", {
                   weekday: "short",
                   timeZone: "UTC",
@@ -300,7 +295,8 @@ function ProgressPage() {
               })}
             </div>
           </section>
-          <section className="py-2">
+          <details className="py-2">
+            <summary className="cursor-pointer text-sm font-semibold">جزئیات گزارش ماهانه</summary>
             <div className="flex justify-between">
               <div>
                 <h2 className="text-sm font-bold">گزارش ماهانه</h2>
@@ -333,7 +329,7 @@ function ProgressPage() {
                 </div>
               ))}
             </div>
-          </section>
+          </details>
         </div>
         <div className="grid gap-6 md:grid-cols-2">
           <section className="py-2">
@@ -391,8 +387,9 @@ function ProgressPage() {
             </div>
           </section>
         </div>
-        <section className="border-t border-border pt-4">
-          <h2 className="text-sm font-bold">فعالیت‌های اخیر</h2>
+        <details className="border-t border-border pt-4">
+          <summary className="cursor-pointer text-sm font-semibold">فعالیت‌های اخیر</summary>
+
           <div className="mt-3 space-y-2">
             {activities
               .filter((a) => !a.legacy)
@@ -416,7 +413,7 @@ function ProgressPage() {
             سوابق عادت‌های نسخه قبلی در ۷ روز آغاز این نسخه نگه داشته شده‌اند؛ ثبت‌های جدید با تاریخ
             روز ذخیره می‌شوند.
           </p>
-        </section>
+        </details>
       </div>
     </AppShell>
   );

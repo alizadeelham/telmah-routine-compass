@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Award, Check, ChevronLeft, Plus, Sparkles, Users } from "lucide-react";
+import { Award, Check, ChevronLeft, Plus, Sparkles, Users, Sprout } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { periodStats, recentDays } from "@/lib/activity-progress";
+import { habitPeriodStats, isHabitScheduled, recentDays } from "@/lib/activity-progress";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
 
@@ -31,30 +32,62 @@ function HomePage() {
     milestones,
     posts,
     groups,
+    goals,
+    library,
     activities,
     today,
     blockedAuthors,
     hiddenPostIds,
     toggleHabitToday,
   } = useTelmah();
+  const [feedback, setFeedback] = useState("");
+  const todayHabits = habits.filter((h) => isHabitScheduled(h, today) || h.completedToday);
   const firstName = user.name.split(" ")[0] ?? user.name;
-  const completedToday = habits.filter((h) => h.completedToday).length;
-  const totalHabits = habits.length;
+  const completedToday = todayHabits.filter((h) => h.completedToday).length;
+  const totalHabits = todayHabits.length;
   const todayPercent = totalHabits > 0 ? Math.round((completedToday / totalHabits) * 100) : 0;
 
-  const weeklyPercent = periodStats(activities, recentDays(today), habits.length).habitPercent;
+  const weekly = habitPeriodStats(activities, recentDays(today), habits);
+  const previousWeek = habitPeriodStats(
+    activities,
+    recentDays(recentDays(today, 14)[6] ?? today),
+    habits,
+  );
+  const weeklyPercent = weekly.habitPercent;
   const visiblePosts = posts.filter(
     (p) => !blockedAuthors.includes(p.authorName) && !hiddenPostIds.includes(p.id),
   );
   const inspirationPost = visiblePosts.find((p) => p.isInspiration) ?? visiblePosts[0];
   const recentMilestone = milestones.find((m) => m.completed !== false);
   const joinedGroups = groups.filter((g) => g.joined);
+  const focus = goals.find((g) => !g.paused)?.category ?? user.interests[0] ?? "mindfulness";
+  const suggestions = {
+    mindfulness: "امروز دو دقیقه مکث کن و فقط به نفس‌هایت توجه کن.",
+    reading: "یک صفحه از کتابت بخوان؛ همان یک صفحه هم یک قدم است.",
+    fitness: "اگر دوست داشتی، پنج دقیقه قدم بزن یا بدنت را آرام بکش.",
+    nutrition: "یک لیوان آب کنار دستت بگذار و با آرامش بنوش.",
+    "self-growth": "یک جمله درباره چیزی که امروز بهت حس خوبی داد بنویس.",
+    organization: "فقط یک کار کوچک از برنامه امروزت را انتخاب کن.",
+  };
+  const selectedReading = library.find((item) =>
+    focus === "reading"
+      ? item.category === "کتاب و یادگیری"
+      : focus === "mindfulness"
+        ? item.category === "مدیتیشن و آرامش ذهن"
+        : item.category === "عادت‌سازی",
+  );
 
   const handleToggle = (id: string, title: string, wasDone: boolean) => {
     toggleHabitToday(id);
     if (!wasDone) {
-      toast.success(`آفرین! «${title}» برای امروز ثبت شد.`);
-    }
+      const days = new Set([
+        ...activities.filter((a) => recentDays(today).includes(a.date)).map((a) => a.date),
+        today,
+      ]).size;
+      const message = `«${title}» ثبت شد. این هفته ${toPersianDigits(days)} روز برای خودت وقت گذاشتی.`;
+      setFeedback(message);
+      toast.success(message);
+    } else setFeedback("ثبت امروز برداشته شد؛ هر وقت آماده بودی می‌تونی دوباره ثبتش کنی.");
   };
 
   return (
@@ -84,12 +117,25 @@ function HomePage() {
             </Link>
           </div>
 
+          {todayHabits.length === 0 && (
+            <div className="border-s-2 border-s-sage py-3 ps-4">
+              <p className="text-sm">
+                {habits.some((h) => !h.paused)
+                  ? "امروز روز آزاد برنامه توست؛ استراحت هم بخشی از مسیر است."
+                  : "از یک عادت کوچک شروع کن؛ چند دقیقه برای خودت."}
+              </p>
+              <Button asChild variant="link" className="mt-2 p-0">
+                <Link to="/progress">ساختن عادت اول</Link>
+              </Button>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
-            {habits.map((habit) => (
+            {todayHabits.map((habit) => (
               <Button
                 variant="ghost"
                 key={habit.id}
                 type="button"
+                aria-pressed={habit.completedToday}
                 onClick={() => handleToggle(habit.id, habit.title, habit.completedToday)}
                 className={`telmah-card h-auto min-h-24 whitespace-normal flex items-center justify-between gap-3 p-4 text-right transition-colors ${
                   habit.completedToday ? "border-primary/40 bg-sage-light/45" : "hover:bg-cream/60"
@@ -124,6 +170,11 @@ function HomePage() {
           </div>
         </section>
 
+        {feedback && (
+          <p role="status" className="border-s-2 border-s-primary ps-4 text-sm leading-7">
+            {feedback}
+          </p>
+        )}
         <section className="border-y border-border py-5">
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
@@ -144,7 +195,9 @@ function HomePage() {
             </div>
             <div>
               <p className="text-sm font-bold">استمرار هفتگی</p>
-              <p className="mt-2 text-xs text-muted-foreground">همراهی با عادت‌ها در ۷ روز اخیر</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {toPersianDigits(weekly.activeDays)} روز فعال در ۷ روز اخیر
+              </p>
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-gold-soft">
                   <div
@@ -159,11 +212,13 @@ function HomePage() {
             </div>
           </div>
           <p className="mt-5 text-xs leading-6 text-muted-foreground">
-            لازم نیست امروز همه چیز را کامل انجام دهی؛ یک قدم کوچک هم کافی است.
+            {weekly.count === 0
+              ? "هنوز فعالیتی ثبت نشده؛ نتیجه اولین قدمت همین‌جا دیده می‌شود."
+              : `این هفته ${toPersianDigits(weekly.count)} فعالیت ثبت کردی${previousWeek.count ? `؛ هفته قبل ${toPersianDigits(previousWeek.count)} فعالیت` : ""}. با ریتم خودت ادامه بده.`}
           </p>
         </section>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-5">
           {recentMilestone && (
             <section className="telmah-card flex flex-col justify-between p-5">
               <div>
@@ -186,63 +241,84 @@ function HomePage() {
               </div>
             </section>
           )}
-
-          {inspirationPost && (
-            <section className="telmah-card relative flex flex-col justify-between overflow-hidden border-gold/40 bg-gold-soft/60 p-5">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-card text-primary">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <span>الهام امروز از همراهان</span>
-                </div>
-                <p className="mt-3 text-sm leading-7 text-foreground">
-                  «{inspirationPost.content}»
-                </p>
-              </div>
-              <div className="mt-4 flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">
-                  {inspirationPost.authorName} · {inspirationPost.createdAt}
-                </span>
-                <Link to="/community" className="font-semibold text-primary">
-                  واکنش و همراهی
-                </Link>
-              </div>
-            </section>
-          )}
         </div>
-
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">تازه‌های گروه‌های تو</h2>
+        <section className="border-s-2 border-s-sage ps-5 py-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold">
+            <Sprout className="size-4 text-primary" />
+            پیشنهاد امروز
+          </h2>
+          <p className="mt-3 text-sm leading-7">{suggestions[focus]}</p>
+          {selectedReading && (
             <Link
-              to="/community"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary"
+              to="/library"
+              className="mt-2 inline-flex items-center gap-1 text-xs text-primary"
             >
-              <span>همه گروه‌ها</span>
-              <ChevronLeft className="h-3.5 w-3.5" />
+              {selectedReading.title}
+              <ChevronLeft className="size-3" />
             </Link>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {joinedGroups.map((group) => (
-              <Link
-                key={group.id}
-                to="/community"
-                className="telmah-card flex items-start gap-3 p-4 transition-colors hover:bg-cream/50"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-light text-primary">
-                  <Users className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold">{group.name}</p>
-                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                    {group.recentActivity}
+          )}
+        </section>
+        <details className="border-t border-border pt-4">
+          <summary className="cursor-pointer text-sm text-muted-foreground">
+            الهام امروز از همراهان · اگر دوست داشتی
+          </summary>
+          <div className="mt-4 space-y-4">
+            {inspirationPost && (
+              <section className="telmah-card flex flex-col justify-between p-5">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-card text-primary">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <span>الهام امروز از همراهان</span>
+                  </div>
+                  <p className="mt-3 text-sm leading-7 text-foreground">
+                    «{inspirationPost.content}»
                   </p>
                 </div>
-              </Link>
-            ))}
+                <div className="mt-4 flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {inspirationPost.authorName} · {inspirationPost.createdAt}
+                  </span>
+                  <Link to="/community" className="font-semibold text-primary">
+                    واکنش و همراهی
+                  </Link>
+                </div>
+              </section>
+            )}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold">تازه‌های گروه‌های تو</h2>
+                <Link
+                  to="/community"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary"
+                >
+                  <span>همه گروه‌ها</span>
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {joinedGroups.map((group) => (
+                  <Link
+                    key={group.id}
+                    to="/community"
+                    className="telmah-card flex items-start gap-3 p-4 transition-colors hover:bg-cream/50"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-light text-primary">
+                      <Users className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold">{group.name}</p>
+                      <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                        {group.recentActivity}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
           </div>
-        </section>
+        </details>
       </div>
     </AppShell>
   );

@@ -38,7 +38,7 @@ export function ShareAchievement() {
               void navigate({ to: "/create-post", search: { draft } });
             }}
           >
-            بررسی متن پیشنهادی
+            اشتراک‌گذاری
           </Button>
         </div>
       </DialogContent>

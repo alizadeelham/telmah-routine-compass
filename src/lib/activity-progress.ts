@@ -53,8 +53,13 @@ export function syncHabits(habits: Habit[], activities: ActivityRecord[], key: s
     const dates = new Set(activities.filter((a) => a.habitId === habit.id).map((a) => a.date));
     let cursor = dates.has(key) ? key : shiftDay(key, -1);
     let streakDays = 0;
-    while (dates.has(cursor)) {
-      streakDays += 1;
+    let remaining = 3660;
+    while (remaining > 0 && (!habit.createdOn || cursor >= habit.createdOn)) {
+      remaining -= 1;
+      if (isHabitScheduled(habit, cursor)) {
+        if (!dates.has(cursor)) break;
+        streakDays += 1;
+      }
       cursor = shiftDay(cursor, -1);
     }
     return {
@@ -64,6 +69,36 @@ export function syncHabits(habits: Habit[], activities: ActivityRecord[], key: s
       streakDays,
     };
   });
+}
+
+export const ALL_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+export function isHabitScheduled(habit: Habit, date: string): boolean {
+  if (habit.createdOn && date < habit.createdOn) return false;
+  const versions = habit.scheduleHistory?.filter((s) => s.effectiveOn <= date);
+  const version = versions?.at(-1);
+  const days =
+    version?.days ??
+    (habit.scheduleHistory?.length ? ALL_WEEK_DAYS : (habit.scheduledDays ?? ALL_WEEK_DAYS));
+  const paused =
+    version?.paused ?? (habit.scheduleHistory?.length ? false : (habit.paused ?? false));
+  const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 1) % 7;
+  return !paused && days.includes(weekday);
+}
+
+export function habitPeriodStats(activities: ActivityRecord[], days: string[], habits: Habit[]) {
+  const stats = periodStats(activities, days, habits.length);
+  const slots = days.reduce(
+    (sum, date) => sum + habits.filter((h) => isHabitScheduled(h, date)).length,
+    0,
+  );
+  const done = activities.filter(
+    (a) =>
+      days.includes(a.date) &&
+      a.habitId &&
+      habits.some((h) => h.id === a.habitId && isHabitScheduled(h, a.date)),
+  ).length;
+  return { ...stats, habitPercent: slots ? Math.min(100, Math.round((done / slots) * 100)) : 0 };
 }
 
 export function linkedHabits(goal: Goal, habits: Habit[]): string[] {

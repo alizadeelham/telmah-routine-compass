@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   achievementDraft,
   goalStats,
+  habitPeriodStats,
+  isHabitScheduled,
   periodStats,
   persianMonthDays,
   recentDays,
@@ -76,6 +78,48 @@ describe("Real activity-based progress", () => {
 });
 
 describe("Activity-driven reports", () => {
+  it("schedules only selected weekdays, with Saturday as day zero", () => {
+    const scheduled = { ...habit, scheduledDays: [0, 2] };
+    expect(isHabitScheduled(scheduled, "2026-12-05")).toBe(true);
+    expect(isHabitScheduled(scheduled, "2026-12-06")).toBe(false);
+    expect(isHabitScheduled(scheduled, "2026-12-07")).toBe(true);
+  });
+  it("does not count unscheduled days as failures in weekly consistency", () => {
+    const scheduled = { ...habit, scheduledDays: [0, 2] };
+    const records = [{ id: "sat", date: "2026-12-05", title: "مطالعه", habitId: habit.id }];
+    expect(habitPeriodStats(records, ["2026-12-05", "2026-12-06"], [scheduled]).habitPercent).toBe(
+      100,
+    );
+  });
+  it("keeps historical schedule eligibility when a habit is paused", () => {
+    const paused = {
+      ...habit,
+      paused: true,
+      scheduleHistory: [{ effectiveOn: "2026-12-06", days: [0, 1, 2, 3, 4, 5, 6], paused: true }],
+    };
+    expect(isHabitScheduled(paused, "2026-12-05")).toBe(true);
+    expect(isHabitScheduled(paused, "2026-12-06")).toBe(false);
+    expect(
+      habitPeriodStats(
+        [{ id: "past", date: "2026-12-05", title: "مطالعه", habitId: habit.id }],
+        ["2026-12-05", "2026-12-06"],
+        [paused],
+      ).habitPercent,
+    ).toBe(100);
+  });
+  it("planned rest days do not break a scheduled habit streak", () => {
+    const records = [
+      { id: "sat", date: "2026-12-05", title: "مطالعه", habitId: habit.id },
+      { id: "mon", date: "2026-12-07", title: "مطالعه", habitId: habit.id },
+    ];
+    expect(
+      syncHabits(
+        [{ ...habit, scheduledDays: [0, 2], createdOn: "2026-12-05" }],
+        records,
+        "2026-12-07",
+      )[0]?.streakDays,
+    ).toBe(2);
+  });
   it("weekly reports exclude activities outside the last seven days", () => {
     const records = [...activities, { id: "old", date: "2026-11-01", title: "قدیمی" }];
     expect(periodStats(records, recentDays("2026-12-06"), 1)).toEqual({

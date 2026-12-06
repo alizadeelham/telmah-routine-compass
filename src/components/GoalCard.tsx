@@ -17,14 +17,23 @@ export function GoalCard({ goal }: { goal: Goal }) {
     addMilestone,
     completeMilestone,
     setGoalPlan,
+    editGoal,
+    pauseGoal,
   } = useTelmah();
   const stats = goalStats(goal, habits, activities, milestones);
   const [mode, setMode] = useState<"activity" | "milestone" | "plan" | null>(null);
+  const [goalTitle, setGoalTitle] = useState(goal.title);
+  const [goalTarget, setGoalTarget] = useState(goal.targetLabel);
+  const [isPrivate, setIsPrivate] = useState(goal.isPrivate);
+  const [expanded, setExpanded] = useState(false);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [target, setTarget] = useState(stats.target);
   const [habitIds, setHabitIds] = useState(linkedHabits(goal, habits));
   const open = (next: "activity" | "milestone" | "plan") => {
+    setGoalTitle(goal.title);
+    setGoalTarget(goal.targetLabel);
+    setIsPrivate(goal.isPrivate);
     setTitle("");
     setNote("");
     setTarget(stats.target);
@@ -36,6 +45,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
     if (mode === "plan") {
       if (!Number.isInteger(target) || target < 1) return;
       setGoalPlan(goal.id, target, habitIds);
+      editGoal(goal.id, goalTitle, goalTarget, isPrivate);
     } else if (!title.trim()) return;
     else if (mode === "activity") logGoalActivity(goal.id, title);
     else addMilestone(goal.id, title, note);
@@ -54,7 +64,10 @@ export function GoalCard({ goal }: { goal: Goal }) {
   return (
     <article className="telmah-card flex flex-col p-4" aria-label={goal.title}>
       <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
-        <span>{goal.targetLabel}</span>
+        <span>
+          {goal.paused ? "متوقف‌شده · " : ""}
+          {goal.targetLabel}
+        </span>
         {goal.isPrivate && (
           <span className="inline-flex shrink-0 items-center gap-1">
             <Lock className="size-3" />
@@ -87,40 +100,63 @@ export function GoalCard({ goal }: { goal: Goal }) {
         </p>
         <p>عادت‌های مرتبط: {relatedNames.join("، ") || "هنوز عادتی مرتبط نشده"}</p>
       </div>
-      <div className="mt-3 space-y-2 border-t border-border pt-3">
-        {stats.steps.map((step) => (
-          <div key={step.id} className="flex items-start gap-2 text-xs leading-5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6 shrink-0"
-              aria-label={`تکمیل ${step.title}`}
-              disabled={step.completed !== false}
-              onClick={() => completeMilestone(step.id)}
-            >
-              {step.completed !== false ? (
-                <Check className="text-primary" />
-              ) : (
-                <span className="size-4 rounded-full border border-sage" />
-              )}
-            </Button>
-            <span
-              className={step.completed !== false ? "text-foreground" : "text-muted-foreground"}
-            >
-              {step.title}
-            </span>
-          </div>
-        ))}
-      </div>
+      <Button
+        variant="link"
+        size="sm"
+        className="mt-2 justify-start p-0"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((v) => !v)}
+      >
+        {expanded ? "بستن جزئیات" : "نقاط عطف و جزئیات"}
+      </Button>
+      {expanded && (
+        <div className="mt-3 space-y-2 border-t border-border pt-3">
+          {stats.steps.map((step) => (
+            <div key={step.id} className="flex items-start gap-2 text-xs leading-5">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-6 shrink-0"
+                aria-label={`تکمیل ${step.title}`}
+                disabled={step.completed !== false || goal.paused}
+                onClick={() => completeMilestone(step.id)}
+              >
+                {step.completed !== false ? (
+                  <Check className="text-primary" />
+                ) : (
+                  <span className="size-4 rounded-full border border-sage" />
+                )}
+              </Button>
+              <span
+                className={step.completed !== false ? "text-foreground" : "text-muted-foreground"}
+              >
+                {step.title}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mt-auto flex flex-wrap gap-1 pt-4">
-        <Button size="sm" variant="secondary" onClick={() => open("activity")}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={goal.paused}
+          onClick={() => open("activity")}
+        >
           <Plus />
           ثبت فعالیت
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => open("milestone")}>
-          <Award />
-          نقطه عطف
-        </Button>
+        {expanded && (
+          <Button
+            disabled={goal.paused}
+            size="sm"
+            variant="ghost"
+            onClick={() => open("milestone")}
+          >
+            <Award />
+            نقطه عطف
+          </Button>
+        )}
         <Button
           size="icon"
           variant="ghost"
@@ -151,6 +187,32 @@ export function GoalCard({ goal }: { goal: Goal }) {
           <form onSubmit={submit} className="space-y-4">
             {mode === "plan" ? (
               <>
+                <label className="block space-y-2 text-sm">
+                  <span>عنوان هدف</span>
+                  <input
+                    className="telmah-input"
+                    required
+                    value={goalTitle}
+                    onChange={(e) => setGoalTitle(e.target.value)}
+                  />
+                </label>
+                <label className="block space-y-2 text-sm">
+                  <span>بازه زمانی</span>
+                  <input
+                    className="telmah-input"
+                    value={goalTarget}
+                    onChange={(e) => setGoalTarget(e.target.value)}
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    className="accent-primary"
+                    type="checkbox"
+                    checked={isPrivate}
+                    onChange={(e) => setIsPrivate(e.target.checked)}
+                  />
+                  هدف خصوصی (فقط برای خودم)
+                </label>
                 <label className="block space-y-2 text-sm">
                   <span>تعداد فعالیت هدف‌گذاری‌شده</span>
                   <input
@@ -208,6 +270,18 @@ export function GoalCard({ goal }: { goal: Goal }) {
                   </label>
                 )}
               </>
+            )}
+            {mode === "plan" && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  pauseGoal(goal.id);
+                  setMode(null);
+                }}
+              >
+                {goal.paused ? "ادامه هدف" : "توقف هدف"}
+              </Button>
             )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setMode(null)}>

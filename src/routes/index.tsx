@@ -6,15 +6,16 @@ import telmahLogo from "@/assets/telmah-logo.png.asset.json";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "به تلماه خوش اومدی | کامیونیتی رشد فردی" },
+      { title: "به تلماه خوش اومدی | رشد شخصی" },
       {
         name: "description",
-        content: "اینجا قراره کنار هم رشد کنیم؛ بدون رقابت، با آرامش و استمرار.",
+        content: "هدف‌های کوچک بساز و نتیجه تلاش‌های خودت را ببین؛ با آرامش و بدون رقابت.",
       },
       { property: "og:title", content: "به تلماه خوش اومدی | تلماه" },
       {
         property: "og:description",
-        content: "رشد کن، پیشرفتت رو ببین و از رشد دیگران الهام بگیر.",
+        content:
+          "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش..",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -71,15 +72,15 @@ function Index() {
         </div>
 
         <p className="mb-3 rounded-full bg-gold-soft px-4 py-1 text-xs font-medium text-foreground">
-          رشد کن، پیشرفتت رو ببین و از رشد دیگران الهام بگیر
+          رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش.
         </p>
 
         <h1 className="text-4xl font-extrabold tracking-tight text-foreground md:text-6xl">
           به تلماه خوش اومدی
         </h1>
         <p className="mt-4 max-w-lg text-base leading-8 text-muted-foreground md:text-lg">
-          اینجا قراره کنار هم رشد کنیم. یک فضای آرام، مثبت و بدون مقایسه برای ساختن زندگی سالم‌تر و
-          معنادارتر.
+          اینجا برای خودت قدم برمی‌داری؛ با هدف‌های کوچک، عادت‌های مثبت و دیدن نتیجه تلاش‌هایت.
+          همراهی دیگران هم هست، هر وقت خودت خواستی.
         </p>
 
         <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
