@@ -10,6 +10,10 @@ import {
   MoreHorizontal,
   Send,
   Pencil,
+  Sparkles,
+  HandHeart,
+  Sprout,
+  Heart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,6 +31,13 @@ const TYPE_STYLE = {
   achievement: { icon: Award, className: "bg-gold-soft", border: "border-s-gold" },
   journey: { icon: Compass, className: "bg-sage-light", border: "border-s-sage" },
   learning: { icon: BookOpen, className: "bg-muted", border: "border-s-primary" },
+};
+
+const REACTION_ICONS = {
+  inspired: Sparkles,
+  bravo: HandHeart,
+  keepGoing: Sprout,
+  lovely: Heart,
 };
 
 export function CommunityPostCard({ post }: { post: CommunityPost }) {
@@ -158,19 +169,30 @@ export function CommunityPostCard({ post }: { post: CommunityPost }) {
         />
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <div className="flex flex-wrap gap-1">
-          {(Object.keys(REACTION_META) as ReactionKey[]).map((key) => (
-            <Button
-              key={key}
-              variant={post.userReactions.includes(key) ? "secondary" : "ghost"}
-              size="sm"
-              className="h-8 rounded-full px-2 text-[11px]"
-              aria-pressed={post.userReactions.includes(key)}
-              onClick={() => toggleReaction(post.id, key)}
-            >
-              {REACTION_META[key]}
-            </Button>
-          ))}
+        <div className="grid w-full max-w-72 grid-cols-4 gap-1">
+          {(Object.keys(REACTION_META) as ReactionKey[]).map((key) => {
+            const ReactionIcon = REACTION_ICONS[key];
+            const selected = post.userReactions.includes(key);
+            return (
+              <Button
+                key={key}
+                variant={selected ? "secondary" : "ghost"}
+                size="sm"
+                className="h-14 min-w-0 flex-col gap-1 rounded-lg px-1 text-[10px] font-normal text-foreground hover:text-primary"
+                aria-label={REACTION_META[key]}
+                title={REACTION_META[key]}
+                aria-pressed={selected}
+                onClick={() => toggleReaction(post.id, key)}
+              >
+                <ReactionIcon
+                  aria-hidden="true"
+                  className={`size-5 shrink-0 ${selected ? "text-primary" : "text-muted-foreground"} ${key === "lovely" && selected ? "fill-primary/20" : ""}`}
+                  strokeWidth={1.6}
+                />
+                <span className="whitespace-nowrap leading-4">{REACTION_META[key]}</span>
+              </Button>
+            );
+          })}
         </div>
         <Button
           variant="ghost"
