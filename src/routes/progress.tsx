@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Award, CalendarDays, Check, Plus, Target } from "lucide-react";
+import { Award, Check, Plus, Target } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -8,6 +8,7 @@ import { GoalCard } from "@/components/GoalCard";
 import { AIGoalSetter } from "@/components/AIGoalSetter";
 import { AIProgressAnalyst } from "@/components/AIProgressAnalyst";
 import { HabitDetails } from "@/components/HabitDetails";
+import { ProgressReports } from "@/components/ProgressReports";
 import { Button } from "@/components/ui/button";
 import { INTEREST_OPTIONS, type InterestId } from "@/data/telmah-mock";
 import {
@@ -71,19 +72,11 @@ function ProgressPage() {
     toast.success("هدف جدید ثبت شد.");
   };
   const days = recentDays(today);
-  const weekly = habitPeriodStats(activities, days, habits);
   const calendar = persianMonthDays(today);
   const monthDays = calendar.filter((d) => d.date <= today).map((d) => d.date);
   const monthly = habitPeriodStats(activities, monthDays, habits);
   const firstDate = calendar[0]?.date;
   const calendarOffset = firstDate ? (new Date(`${firstDate}T12:00:00Z`).getUTCDay() + 1) % 7 : 0;
-  const weeks = Array.from({ length: Math.ceil(calendar.length / 7) }, (_, index) => {
-    const dates = calendar
-      .slice(index * 7, index * 7 + 7)
-      .filter((d) => d.date <= today)
-      .map((d) => d.date);
-    return { index, dates, ...habitPeriodStats(activities, dates, habits) };
-  });
   return (
     <AppShell title="مسیر من" subtitle="هر قدم کوچک، بخشی از مسیر رشد توست">
       <div className="space-y-7">
@@ -285,80 +278,7 @@ function ProgressPage() {
           </div>
         </section>
         <AIProgressAnalyst />
-        <div className="grid gap-6 md:grid-cols-2">
-          <section className="py-2">
-            <h2 className="text-sm font-bold">گزارش پیشرفت هفتگی</h2>
-            <p className="mt-1 text-xs leading-6 text-muted-foreground">
-              ۷ روز اخیر · {toPersianDigits(weekly.count)} فعالیت موفق ·{" "}
-              {toPersianDigits(weekly.activeDays)} روز فعال
-            </p>
-            <p className="text-xs leading-6 text-muted-foreground">
-              همراهی با عادت‌ها: {toPersianDigits(weekly.habitPercent)}٪
-            </p>
-            <div className="mt-4 flex h-40 items-end gap-2">
-              {days.map((date) => {
-                const stats = habitPeriodStats(activities, [date], habits);
-                const label = new Intl.DateTimeFormat("fa-IR", {
-                  weekday: "short",
-                  timeZone: "UTC",
-                }).format(new Date(`${date}T12:00:00Z`));
-                return (
-                  <div
-                    key={date}
-                    className="flex min-w-0 flex-1 flex-col items-center gap-2"
-                    title={`${formatJalaliDate(new Date(`${date}T12:00:00Z`))}، ${toPersianDigits(stats.count)} فعالیت`}
-                  >
-                    <span className="text-[11px] text-primary">
-                      {toPersianDigits(stats.habitPercent)}٪
-                    </span>
-                    <div className="flex h-24 w-full items-end overflow-hidden rounded-lg bg-cream">
-                      <div
-                        className="w-full rounded-t-lg bg-primary/80"
-                        style={{ height: `${stats.habitPercent}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] text-muted-foreground">{label.slice(0, 2)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-          <details className="py-2">
-            <summary className="cursor-pointer text-sm font-semibold">جزئیات گزارش ماهانه</summary>
-            <div className="flex justify-between">
-              <div>
-                <h2 className="text-sm font-bold">گزارش ماهانه</h2>
-                <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                  {formatJalaliMonthYear()} · {toPersianDigits(monthly.count)} فعالیت موفق
-                </p>
-              </div>
-              <CalendarDays className="size-4 text-gold" />
-            </div>
-            <div className="mt-4 space-y-3">
-              {weeks.map((week) => (
-                <div key={week.index}>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      روزهای {toPersianDigits(week.index * 7 + 1)} تا{" "}
-                      {toPersianDigits(Math.min((week.index + 1) * 7, calendar.length))}
-                    </span>
-                    <span>
-                      {week.dates.length
-                        ? `${toPersianDigits(week.count)} فعالیت · ${toPersianDigits(week.habitPercent)}٪`
-                        : "هنوز نرسیده"}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-cream">
-                    <div
-                      className="h-full rounded-full bg-gold"
-                      style={{ width: `${week.habitPercent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </details>
-        </div>
+        <ProgressReports habits={habits} activities={activities} today={today} />
         <div className="grid gap-6 md:grid-cols-2">
           <section className="py-2">
             <h2 className="text-sm font-bold">تقویم فعالیت‌های {formatJalaliMonthYear()}</h2>

@@ -10,6 +10,7 @@
 - [x] Prioritize today's habits and distinguish daily progress, weekly consistency and inspiration.
 - [x] Review all existing pages, test flows on desktop/mobile and preserve routes and identity.
 ## Final MVP refinement
+- [x] Refine progress reports with reference-inspired rings and period selection; preserve calculations and verify mobile/desktop activity updates.
 - [x] Design and verify the first-visit empty Home and first-habit creation without replacing saved data.
 - [x] Simplify Home around today's habits, contextual sample coach and a small personal summary.
 - [x] Integrate reusable mock Goal Setter in onboarding/My Path, Progress Analyst and habit coach/details.

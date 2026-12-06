@@ -40,3 +40,4 @@ use the editor.
 - Remove goals and habits with dated tombstones and retain their activity/schedule records; deleting a plan must not rewrite historical reports.
 - Accept a suggested goal and its linked scheduled habit in one confirmed state update; previewing or dismissing a suggestion must not save records.
 - Reuse HomeEmptyState for a genuinely empty Home and the separate first-visit preview; previewing must not clear or replace saved records.
+- Keep report rings and period selectors in ProgressReports and reuse activity-progress calculations; presentation changes must not alter historical data or report rules.
