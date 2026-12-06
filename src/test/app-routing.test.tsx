@@ -26,4 +26,8 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("opens the first-visit home as a separate page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/home/first-visit").at(-1)?.routeId).toBe("/home_/first-visit");
+  });
 });

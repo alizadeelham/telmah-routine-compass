@@ -43,7 +43,8 @@ export function AppShell({
 
             <nav className="space-y-1.5" aria-label="منوی اصلی">
               {NAV_ITEMS.map((item) => {
-                const active = pathname === item.to;
+                const active =
+                  pathname === item.to || (item.to === "/home" && pathname.startsWith("/home/"));
                 const Icon = item.icon;
                 return (
                   <Link
@@ -113,7 +114,8 @@ export function AppShell({
       >
         <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
           {NAV_ITEMS.map((item) => {
-            const active = pathname === item.to;
+            const active =
+              pathname === item.to || (item.to === "/home" && pathname.startsWith("/home/"));
             const Icon = item.icon;
             return (
               <Link

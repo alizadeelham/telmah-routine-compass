@@ -39,3 +39,4 @@ use the editor.
 - Keep the three optional assistant experiences in reusable UI components backed by a typed browser-safe mock service; replacing the service later must not change consent or activity calculations.
 - Remove goals and habits with dated tombstones and retain their activity/schedule records; deleting a plan must not rewrite historical reports.
 - Accept a suggested goal and its linked scheduled habit in one confirmed state update; previewing or dismissing a suggestion must not save records.
+- Reuse HomeEmptyState for a genuinely empty Home and the separate first-visit preview; previewing must not clear or replace saved records.

@@ -8,7 +8,15 @@ import { ALL_WEEK_DAYS } from "@/lib/activity-progress";
 import { PERSIAN_WEEKDAYS } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
 
-export function HabitEditor({ habit }: { habit?: Habit }) {
+export function HabitEditor({
+  habit,
+  firstHabit = false,
+  onSaved,
+}: {
+  habit?: Habit;
+  firstHabit?: boolean;
+  onSaved?: () => void;
+}) {
   const { editHabit, createScheduledHabit, deleteHabit } = useTelmah();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [open, setOpen] = useState(false);
@@ -30,6 +38,7 @@ export function HabitEditor({ habit }: { habit?: Habit }) {
     if (habit) editHabit(habit.id, { title, description, category, scheduledDays: days });
     else createScheduledHabit({ title, description, category, scheduledDays: days });
     setOpen(false);
+    onSaved?.();
     toast.success(
       habit
         ? "عادت و برنامه‌اش ویرایش شد؛ سوابق قبلی محفوظ‌اند."
@@ -39,10 +48,12 @@ export function HabitEditor({ habit }: { habit?: Habit }) {
   return (
     <>
       <Button
-        variant={habit ? "ghost" : "secondary"}
-        size={habit ? "icon" : "sm"}
+        variant={habit ? "ghost" : firstHabit ? "default" : "secondary"}
+        size={habit ? "icon" : firstHabit ? "default" : "sm"}
         title={habit ? "ویرایش عادت" : undefined}
-        aria-label={habit ? `ویرایش ${habit.title}` : "افزودن عادت"}
+        aria-label={
+          habit ? `ویرایش ${habit.title}` : firstHabit ? "ساخت اولین عادت" : "افزودن عادت"
+        }
         onClick={begin}
       >
         {habit ? (
@@ -50,7 +61,7 @@ export function HabitEditor({ habit }: { habit?: Habit }) {
         ) : (
           <>
             <Plus />
-            افزودن عادت
+            {firstHabit ? "ساخت اولین عادت" : "افزودن عادت"}
           </>
         )}
       </Button>
