@@ -3,14 +3,20 @@ import { Check, Image as ImageIcon, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
 import { POST_TYPE_META, type PostType } from "@/data/telmah-mock";
 import { useTelmah } from "@/lib/telmah-store";
 
 export const Route = createFileRoute("/create-post")({
+  validateSearch: (search: Record<string, unknown>): { draft?: string } =>
+    typeof search["draft"] === "string" ? { draft: search["draft"] } : {},
   head: () => ({
     meta: [
       { title: "ایجاد پست | تلماه" },
-      { name: "description", content: "دستاورد، مسیر یا آموخته جدیدت را با همراهان تلماه به اشتراک بگذار." },
+      {
+        name: "description",
+        content: "دستاورد، مسیر یا آموخته جدیدت را با همراهان تلماه به اشتراک بگذار.",
+      },
       { property: "og:title", content: "ایجاد پست | تلماه" },
       { property: "og:description", content: "اشتراک‌گذاری تجربه و رشد در تلماه." },
       { property: "og:type", content: "website" },
@@ -21,12 +27,13 @@ export const Route = createFileRoute("/create-post")({
 });
 
 function CreatePostPage() {
+  const { draft } = Route.useSearch();
   const navigate = useNavigate();
   const { groups, createPost } = useTelmah();
   const joinedGroups = groups.filter((g) => g.joined);
 
   const [type, setType] = useState<PostType>("achievement");
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState(draft ?? "");
   const [imageUrl, setImageUrl] = useState("");
   const [destination, setDestination] = useState<string>("public");
 
@@ -55,11 +62,12 @@ function CreatePostPage() {
             {(Object.keys(POST_TYPE_META) as PostType[]).map((key) => {
               const active = type === key;
               return (
-                <button
+                <Button
+                  variant="ghost"
                   key={key}
                   type="button"
                   onClick={() => setType(key)}
-                  className={`telmah-card flex flex-col items-start gap-1.5 p-4 text-right transition-colors ${
+                  className={`telmah-card h-auto whitespace-normal flex flex-col items-start gap-1.5 p-4 text-right transition-colors ${
                     active ? "border-primary bg-sage-light/70" : "hover:bg-cream/60"
                   }`}
                 >
@@ -70,7 +78,7 @@ function CreatePostPage() {
                   <span className="text-[11px] leading-5 text-muted-foreground">
                     {POST_TYPE_META[key].description}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -125,20 +133,21 @@ function CreatePostPage() {
         </section>
 
         <div className="flex items-center justify-end gap-3 pt-2">
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={() => void navigate({ to: "/community" })}
             className="rounded-2xl border border-border bg-card px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-cream"
           >
             انصراف
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             className="inline-flex items-center gap-2 rounded-2xl bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-xs hover:opacity-95"
           >
             <Send className="h-4 w-4" />
             <span>انتشار پست</span>
-          </button>
+          </Button>
         </div>
       </form>
     </AppShell>

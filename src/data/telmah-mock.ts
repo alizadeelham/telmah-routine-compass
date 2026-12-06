@@ -1,10 +1,5 @@
 export type InterestId =
-  | "mindfulness"
-  | "fitness"
-  | "nutrition"
-  | "reading"
-  | "self-growth"
-  | "organization";
+  "mindfulness" | "fitness" | "nutrition" | "reading" | "self-growth" | "organization";
 
 export type PostType = "achievement" | "journey" | "learning";
 export type ReactionKey = "inspired" | "bravo" | "keepGoing" | "lovely";
@@ -40,6 +35,9 @@ export interface Goal {
   progress: number;
   targetLabel: string;
   isPrivate: boolean;
+  linkedHabitIds?: string[];
+  activityTarget?: number;
+  createdOn?: string;
 }
 
 export interface PostComment {
@@ -106,6 +104,9 @@ export interface Milestone {
   title: string;
   subtitle: string;
   dateLabel: string;
+  goalId?: string;
+  completed?: boolean;
+  completedOn?: string;
 }
 
 export const INTEREST_OPTIONS: { id: InterestId; label: string }[] = [
@@ -145,22 +146,94 @@ export const INITIAL_USER: UserProfile = {
 };
 
 export const INITIAL_HABITS: Habit[] = [
-  { id: "h-1", title: "۱۰ دقیقه مدیتیشن", category: "mindfulness", frequencyLabel: "هر روز صبح", completedToday: true, weeklyHistory: [true, true, false, true, true, true, true], streakDays: 5 },
-  { id: "h-2", title: "۳۰ دقیقه پیاده‌روی", category: "fitness", frequencyLabel: "عصرها در هوای آزاد", completedToday: false, weeklyHistory: [true, false, true, true, false, true, false], streakDays: 3 },
-  { id: "h-3", title: "۱۵ دقیقه مطالعه", category: "reading", frequencyLabel: "پیش از خواب", completedToday: true, weeklyHistory: [true, true, true, true, true, false, true], streakDays: 6 },
-  { id: "h-4", title: "نوشیدن آب کافی", category: "nutrition", frequencyLabel: "۸ لیوان در روز", completedToday: false, weeklyHistory: [true, true, true, false, true, true, false], streakDays: 4 },
+  {
+    id: "h-1",
+    title: "۱۰ دقیقه مدیتیشن",
+    category: "mindfulness",
+    frequencyLabel: "هر روز صبح",
+    completedToday: true,
+    weeklyHistory: [true, true, false, true, true, true, true],
+    streakDays: 5,
+  },
+  {
+    id: "h-2",
+    title: "۳۰ دقیقه پیاده‌روی",
+    category: "fitness",
+    frequencyLabel: "عصرها در هوای آزاد",
+    completedToday: false,
+    weeklyHistory: [true, false, true, true, false, true, false],
+    streakDays: 3,
+  },
+  {
+    id: "h-3",
+    title: "۱۵ دقیقه مطالعه",
+    category: "reading",
+    frequencyLabel: "پیش از خواب",
+    completedToday: true,
+    weeklyHistory: [true, true, true, true, true, false, true],
+    streakDays: 6,
+  },
+  {
+    id: "h-4",
+    title: "نوشیدن آب کافی",
+    category: "nutrition",
+    frequencyLabel: "۸ لیوان در روز",
+    completedToday: false,
+    weeklyHistory: [true, true, true, false, true, true, false],
+    streakDays: 4,
+  },
 ];
 
 export const INITIAL_GOALS: Goal[] = [
-  { id: "g-1", title: "ساختن روتین صبحگاهی آرام و بدون عجله", category: "mindfulness", progress: 72, targetLabel: "تا پایان آذر", isPrivate: false },
-  { id: "g-2", title: "خواندن ۲ کتاب غیرداستانی در این فصل", category: "reading", progress: 55, targetLabel: "فصل پاییز", isPrivate: false },
-  { id: "g-3", title: "کاهش زمان اسکرول شبانه و خواب منظم‌تر", category: "self-growth", progress: 40, targetLabel: "هدف شخصی خصوصی", isPrivate: true },
+  {
+    id: "g-1",
+    title: "ساختن روتین صبحگاهی آرام و بدون عجله",
+    category: "mindfulness",
+    progress: 72,
+    targetLabel: "تا پایان آذر",
+    isPrivate: false,
+  },
+  {
+    id: "g-2",
+    title: "خواندن ۲ کتاب غیرداستانی در این فصل",
+    category: "reading",
+    progress: 55,
+    targetLabel: "فصل پاییز",
+    isPrivate: false,
+  },
+  {
+    id: "g-3",
+    title: "کاهش زمان اسکرول شبانه و خواب منظم‌تر",
+    category: "self-growth",
+    progress: 40,
+    targetLabel: "هدف شخصی خصوصی",
+    isPrivate: true,
+  },
 ];
 
 export const INITIAL_MILESTONES: Milestone[] = [
-  { id: "m-1", title: "۵ روز پیوسته مدیتیشن صبحگاهی", subtitle: "شروع آرام روز بدون عجله", dateLabel: "۱۴ آذر" },
-  { id: "m-2", title: "اولین هفته مطالعه شبانه", subtitle: "بیش از ۹۰ دقیقه مطالعه مفید", dateLabel: "۹ آذر" },
-  { id: "m-3", title: "عضویت در ۲ گروه همراهان", subtitle: "همراهی با افراد هم‌مسیر", dateLabel: "۴ آذر" },
+  {
+    id: "m-1",
+    goalId: "g-1",
+    completed: true,
+    title: "۵ روز پیوسته مدیتیشن صبحگاهی",
+    subtitle: "شروع آرام روز بدون عجله",
+    dateLabel: "۱۴ آذر",
+  },
+  {
+    id: "m-2",
+    goalId: "g-2",
+    completed: true,
+    title: "اولین هفته مطالعه شبانه",
+    subtitle: "بیش از ۹۰ دقیقه مطالعه مفید",
+    dateLabel: "۹ آذر",
+  },
+  {
+    id: "m-3",
+    title: "عضویت در ۲ گروه همراهان",
+    subtitle: "همراهی با افراد هم‌مسیر",
+    dateLabel: "۴ آذر",
+  },
 ];
 
 export const INITIAL_GROUPS: CommunityGroup[] = [
@@ -259,14 +332,21 @@ export const INITIAL_POSTS: CommunityPost[] = [
     authorInitials: "نف",
     createdAt: "۲ ساعت پیش",
     type: "achievement",
-    content: "این هفته تونستم ۵ روز، روزم رو با ۱۰ دقیقه مدیتیشن شروع کنم. قبلاً فکر می‌کردم استمرار برام سخته، ولی الان از این پیشرفت کوچیک خوشحالم.",
+    content:
+      "این هفته تونستم ۵ روز، روزم رو با ۱۰ دقیقه مدیتیشن شروع کنم. قبلاً فکر می‌کردم استمرار برام سخته، ولی الان از این پیشرفت کوچیک خوشحالم.",
     groupId: "grp-mindfulness",
     groupName: "آرامش ذهن و مدیتیشن",
     reactions: { inspired: 14, bravo: 11, keepGoing: 7, lovely: 9 },
     userReactions: ["inspired"],
     isInspiration: true,
     comments: [
-      { id: "c-1", authorName: "آرش کاظمی", authorInitials: "اک", text: "چقدر حس خوبی داشت خوندنش! همون ۱۰ دقیقه صبح کل روز رو عوض می‌کنه.", createdAt: "۱ ساعت پیش" },
+      {
+        id: "c-1",
+        authorName: "آرش کاظمی",
+        authorInitials: "اک",
+        text: "چقدر حس خوبی داشت خوندنش! همون ۱۰ دقیقه صبح کل روز رو عوض می‌کنه.",
+        createdAt: "۱ ساعت پیش",
+      },
     ],
   },
   {
@@ -275,13 +355,20 @@ export const INITIAL_POSTS: CommunityPost[] = [
     authorInitials: "اک",
     createdAt: "۵ ساعت پیش",
     type: "journey",
-    content: "تازه شروع کردم هر شب قبل از خواب ۱۵ دقیقه کتاب بخونم. همین تغییر کوچیک باعث شده خواب آروم‌تری داشته باشم.",
+    content:
+      "تازه شروع کردم هر شب قبل از خواب ۱۵ دقیقه کتاب بخونم. همین تغییر کوچیک باعث شده خواب آروم‌تری داشته باشم.",
     groupId: "grp-reading",
     groupName: "کتاب‌خوانی",
     reactions: { inspired: 9, bravo: 8, keepGoing: 12, lovely: 6 },
     userReactions: [],
     comments: [
-      { id: "c-2", authorName: "سارا رادمنش", authorInitials: "سر", text: "دقیقاً برای منم گذاشتن گوشی کنار تخت و کتاب خوندن معجزه کرد.", createdAt: "۳ ساعت پیش" },
+      {
+        id: "c-2",
+        authorName: "سارا رادمنش",
+        authorInitials: "سر",
+        text: "دقیقاً برای منم گذاشتن گوشی کنار تخت و کتاب خوندن معجزه کرد.",
+        createdAt: "۳ ساعت پیش",
+      },
     ],
   },
   {
@@ -290,7 +377,8 @@ export const INITIAL_POSTS: CommunityPost[] = [
     authorInitials: "مش",
     createdAt: "دیروز",
     type: "learning",
-    content: "یه نکته ساده که این ماه یاد گرفتم: وقتی یه روز عادتم رو انجام ندادم، فرداش بدون سرزنش فقط دوباره برگردم. همین مهربونی باعث شد دیگه رهاش نکنم.",
+    content:
+      "یه نکته ساده که این ماه یاد گرفتم: وقتی یه روز عادتم رو انجام ندادم، فرداش بدون سرزنش فقط دوباره برگردم. همین مهربونی باعث شد دیگه رهاش نکنم.",
     groupId: "grp-growth",
     groupName: "رشد فردی",
     reactions: { inspired: 18, bravo: 6, keepGoing: 5, lovely: 15 },
@@ -303,7 +391,8 @@ export const INITIAL_POSTS: CommunityPost[] = [
     authorInitials: "پن",
     createdAt: "دیروز",
     type: "journey",
-    content: "امروز حوصله ورزش سنگین نداشتم، به‌جاش فقط ۲۰ دقیقه توی کوچه قدم زدم و به برگ‌های پاییزی نگاه کردم. یادم موند حرکت کم بهتر از هیچیه.",
+    content:
+      "امروز حوصله ورزش سنگین نداشتم، به‌جاش فقط ۲۰ دقیقه توی کوچه قدم زدم و به برگ‌های پاییزی نگاه کردم. یادم موند حرکت کم بهتر از هیچیه.",
     groupId: "grp-fitness",
     groupName: "ورزش و تحرک",
     reactions: { inspired: 7, bravo: 10, keepGoing: 9, lovely: 8 },
@@ -316,7 +405,8 @@ export const INITIAL_POSTS: CommunityPost[] = [
     authorInitials: "نب",
     createdAt: "۲ روز پیش",
     type: "achievement",
-    content: "بالاخره بعد از سه هفته تونستم بطری آبم رو همیشه روی میز نگه دارم و روزی ۸ لیوان آب بنوشم. سردردهای عصرگاهی خیلی کمتر شده.",
+    content:
+      "بالاخره بعد از سه هفته تونستم بطری آبم رو همیشه روی میز نگه دارم و روزی ۸ لیوان آب بنوشم. سردردهای عصرگاهی خیلی کمتر شده.",
     groupId: "grp-lifestyle",
     groupName: "سبک زندگی سالم",
     reactions: { inspired: 11, bravo: 13, keepGoing: 4, lovely: 7 },
@@ -329,7 +419,8 @@ export const INITIAL_POSTS: CommunityPost[] = [
     authorInitials: "سر",
     createdAt: "۳ روز پیش",
     type: "learning",
-    content: "از کتاب «عادت‌های اتمی» یاد گرفتم هر عادت جدید رو به قدری کوچیک کنم که انجام دادنش کمتر از ۲ دقیقه وقت ببره؛ بعدش خودش راه می‌افته.",
+    content:
+      "از کتاب «عادت‌های اتمی» یاد گرفتم هر عادت جدید رو به قدری کوچیک کنم که انجام دادنش کمتر از ۲ دقیقه وقت ببره؛ بعدش خودش راه می‌افته.",
     groupId: "grp-reading",
     groupName: "کتاب‌خوانی",
     reactions: { inspired: 12, bravo: 9, keepGoing: 6, lovely: 10 },
@@ -412,7 +503,8 @@ export const INITIAL_LIBRARY: LibraryItem[] = [
       "برای ساختن یک عادت جدید آن را آشکار، جذاب، آسان و رضایت‌بخش کن. مثلاً اگر می‌خواهی شب‌ها کتاب بخوانی، کتاب را از صبح روی بالشت بگذار.",
       "هویت تو از کارهایی ساخته می‌شود که تکرار می‌کنی؛ هر بار که ۱۰ دقیقه مطالعه می‌کنی، به «آدم اهل مطالعه بودن» رأی می‌دهی.",
     ],
-    takeaway: "هدف ساختن یک نتیجه آنی نیست؛ هدف تبدیل شدن به انسانی است که آن عادت بخشی از زندگی‌اش است.",
+    takeaway:
+      "هدف ساختن یک نتیجه آنی نیست؛ هدف تبدیل شدن به انسانی است که آن عادت بخشی از زندگی‌اش است.",
   },
   {
     id: "lib-6",

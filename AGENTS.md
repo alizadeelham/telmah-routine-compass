@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep dated activity calculations in a browser-safe pure module and derive all goal/report values from it; one source prevents divergent progress displays.
+- Preserve the existing prototype's local storage and migrate its state additively; this UX revision must not replace existing user data or imply a live community backend.
+- Sharing suggestions only prepare an editable draft and never create a post; explicit publication is the consent boundary.
+- Use the same post component in the public feed and group feed; moderation and visual treatments must apply to both.

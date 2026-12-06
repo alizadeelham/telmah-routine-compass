@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Award, Check, ChevronLeft, Plus, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { periodStats, recentDays } from "@/lib/activity-progress";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
 
@@ -9,7 +11,10 @@ export const Route = createFileRoute("/home")({
   head: () => ({
     meta: [
       { title: "خانه | تلماه" },
-      { name: "description", content: "خلاصه عادت‌های امروز، پیشرفت هفتگی و الهام روزانه از همراهان تلماه." },
+      {
+        name: "description",
+        content: "خلاصه عادت‌های امروز، پیشرفت هفتگی و الهام روزانه از همراهان تلماه.",
+      },
       { property: "og:title", content: "خانه | تلماه" },
       { property: "og:description", content: "پیشرفت روزانه و الهام از کامیونیتی تلماه." },
       { property: "og:type", content: "website" },
@@ -20,21 +25,29 @@ export const Route = createFileRoute("/home")({
 });
 
 function HomePage() {
-  const { user, habits, milestones, posts, groups, toggleHabitToday } = useTelmah();
+  const {
+    user,
+    habits,
+    milestones,
+    posts,
+    groups,
+    activities,
+    today,
+    blockedAuthors,
+    hiddenPostIds,
+    toggleHabitToday,
+  } = useTelmah();
   const firstName = user.name.split(" ")[0] ?? user.name;
   const completedToday = habits.filter((h) => h.completedToday).length;
   const totalHabits = habits.length;
   const todayPercent = totalHabits > 0 ? Math.round((completedToday / totalHabits) * 100) : 0;
 
-  const totalWeeklySlots = habits.length * 7;
-  const doneWeeklySlots = habits.reduce(
-    (sum, h) => sum + h.weeklyHistory.filter(Boolean).length,
-    0,
+  const weeklyPercent = periodStats(activities, recentDays(today), habits.length).habitPercent;
+  const visiblePosts = posts.filter(
+    (p) => !blockedAuthors.includes(p.authorName) && !hiddenPostIds.includes(p.id),
   );
-  const weeklyPercent = totalWeeklySlots > 0 ? Math.round((doneWeeklySlots / totalWeeklySlots) * 100) : 0;
-
-  const inspirationPost = posts.find((p) => p.isInspiration) ?? posts[0];
-  const recentMilestone = milestones[0];
+  const inspirationPost = visiblePosts.find((p) => p.isInspiration) ?? visiblePosts[0];
+  const recentMilestone = milestones.find((m) => m.completed !== false);
   const joinedGroups = groups.filter((g) => g.joined);
 
   const handleToggle = (id: string, title: string, wasDone: boolean) => {
@@ -50,61 +63,35 @@ function HomePage() {
       subtitle={formatJalaliDate()}
       action={
         <Link
-          to="/create-post"
+          to="/progress"
           className="inline-flex items-center gap-1.5 rounded-full bg-sage-light px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-sage/40"
         >
           <Plus className="h-3.5 w-3.5 text-primary" />
-          <span>ثبت تجربه</span>
+          <span>ثبت فعالیت</span>
         </Link>
       }
     >
       <div className="space-y-6">
-        <section className="rounded-3xl bg-gradient-to-l from-sage-light/85 via-cream to-gold-soft/70 p-6 border border-border/70">
-          <p className="text-xs font-medium text-muted-foreground">پیام امروز برای تو</p>
-          <p className="mt-2 text-lg font-bold leading-8 text-foreground">
-            لازم نیست امروز همه چیز را کامل انجام دهی؛ همین که یک قدم کوچک به سمت آرامش برداری، کافی است.
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-card/85 px-4 py-3">
-              <p className="text-xs text-muted-foreground">فعالیت‌های امروز</p>
-              <p className="mt-1 text-xl font-bold text-foreground">
-                {toPersianDigits(completedToday)} از {toPersianDigits(totalHabits)}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-card/85 px-4 py-3">
-              <p className="text-xs text-muted-foreground">استمرار این هفته</p>
-              <p className="mt-1 text-xl font-bold text-primary">
-                {toPersianDigits(weeklyPercent)}٪
-              </p>
-            </div>
-            <div className="col-span-2 rounded-2xl bg-card/85 px-4 py-3 sm:col-span-1">
-              <p className="text-xs text-muted-foreground">پیشرفت امروز</p>
-              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-sage-light">
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-300"
-                  style={{ width: `${todayPercent}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">عادت‌های امروز</h2>
-            <Link to="/progress" className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-              <span>مدیریت عادت‌ها</span>
+            <Link
+              to="/progress"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary"
+            >
+              <span>افزودن عادت</span>
               <ChevronLeft className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             {habits.map((habit) => (
-              <button
+              <Button
+                variant="ghost"
                 key={habit.id}
                 type="button"
                 onClick={() => handleToggle(habit.id, habit.title, habit.completedToday)}
-                className={`telmah-card flex items-center justify-between gap-3 p-4 text-right transition-all ${
+                className={`telmah-card h-auto min-h-24 whitespace-normal flex items-center justify-between gap-3 p-4 text-right transition-colors ${
                   habit.completedToday ? "border-primary/40 bg-sage-light/45" : "hover:bg-cream/60"
                 }`}
               >
@@ -120,7 +107,7 @@ function HomePage() {
                   </span>
                   <div className="min-w-0">
                     <p
-                      className={`truncate text-sm font-semibold ${
+                      className={`text-sm font-semibold ${
                         habit.completedToday ? "text-foreground" : "text-foreground"
                       }`}
                     >
@@ -132,9 +119,48 @@ function HomePage() {
                 <span className="shrink-0 rounded-full bg-cream px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                   {toPersianDigits(habit.streakDays)} روز
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
+        </section>
+
+        <section className="border-y border-border py-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <p className="text-sm font-bold">پیشرفت روزانه</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {toPersianDigits(completedToday)} از {toPersianDigits(totalHabits)} عادت امروز انجام
+                شد
+              </p>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-sage-light">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${todayPercent}%` }}
+                  />
+                </div>
+                <strong className="text-sm text-primary">{toPersianDigits(todayPercent)}٪</strong>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm font-bold">استمرار هفتگی</p>
+              <p className="mt-2 text-xs text-muted-foreground">همراهی با عادت‌ها در ۷ روز اخیر</p>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-gold-soft">
+                  <div
+                    className="h-full rounded-full bg-gold"
+                    style={{ width: `${weeklyPercent}%` }}
+                  />
+                </div>
+                <strong className="text-sm text-foreground">
+                  {toPersianDigits(weeklyPercent)}٪
+                </strong>
+              </div>
+            </div>
+          </div>
+          <p className="mt-5 text-xs leading-6 text-muted-foreground">
+            لازم نیست امروز همه چیز را کامل انجام دهی؛ یک قدم کوچک هم کافی است.
+          </p>
         </section>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -162,15 +188,17 @@ function HomePage() {
           )}
 
           {inspirationPost && (
-            <section className="telmah-card flex flex-col justify-between p-5">
+            <section className="telmah-card relative flex flex-col justify-between overflow-hidden border-gold/40 bg-gold-soft/60 p-5">
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sage-light text-primary">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-card text-primary">
                     <Sparkles className="h-4 w-4" />
                   </span>
                   <span>الهام امروز از همراهان</span>
                 </div>
-                <p className="mt-3 text-sm leading-7 text-foreground">«{inspirationPost.content}»</p>
+                <p className="mt-3 text-sm leading-7 text-foreground">
+                  «{inspirationPost.content}»
+                </p>
               </div>
               <div className="mt-4 flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">
@@ -187,7 +215,10 @@ function HomePage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">تازه‌های گروه‌های تو</h2>
-            <Link to="/community" className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+            <Link
+              to="/community"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary"
+            >
               <span>همه گروه‌ها</span>
               <ChevronLeft className="h-3.5 w-3.5" />
             </Link>

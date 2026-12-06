@@ -8,7 +8,6 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -64,6 +63,7 @@
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
   --color-cream: var(--cream);
+  --color-overlay: var(--overlay);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -105,6 +105,7 @@
   --gold: oklch(0.785 0.115 84);
   --gold-soft: oklch(0.945 0.042 86);
   --cream: oklch(0.957 0.018 82);
+  --overlay: oklch(0.25 0.015 148 / 35%);
   --chart-1: oklch(0.64 0.068 134);
   --chart-2: oklch(0.785 0.115 84);
   --chart-3: oklch(0.758 0.048 131);
@@ -154,11 +155,18 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+  --sage: oklch(0.66 0.045 131);
+  --sage-light: oklch(0.29 0.025 131);
+  --gold: oklch(0.78 0.08 86);
+  --gold-soft: oklch(0.3 0.035 86);
+  --cream: oklch(0.25 0.012 90);
+  --overlay: oklch(0.15 0.015 148 / 65%);
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
+    letter-spacing: 0;
   }
 
   html {
@@ -177,10 +185,38 @@
 @utility telmah-card {
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: 1.25rem;
-  box-shadow: 0 6px 24px -12px color-mix(in oklab, var(--foreground) 8%, transparent);
+  border-radius: 1rem;
+}
+
+@utility telmah-input {
+  width: 100%;
+  border: 1px solid var(--input);
+  border-radius: 0.5rem;
+  background-color: var(--background);
+  padding: 0.65rem 0.8rem;
+  font-size: 0.875rem;
+  outline: none;
+  &:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 15%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 @utility telmah-surface {
-  background: linear-gradient(155deg, var(--cream) 0%, var(--background) 60%, var(--sage-light) 140%);
+  background: linear-gradient(
+    155deg,
+    var(--cream) 0%,
+    var(--background) 60%,
+    var(--sage-light) 140%
+  );
 }

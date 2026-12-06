@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { BookOpen, Home, Plus, Sprout, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
+import { ShareAchievement } from "@/components/ShareAchievement";
 
 const NAV_ITEMS = [
   { to: "/home", label: "خانه", icon: Home },
@@ -83,8 +84,10 @@ export function AppShell({
                 />
               </Link>
               <div className="min-w-0">
-                {title && <h1 className="truncate text-lg font-bold md:text-xl">{title}</h1>}
-                {subtitle && <p className="truncate text-xs text-muted-foreground md:text-sm">{subtitle}</p>}
+                {title && <h1 className="text-lg font-bold md:text-xl">{title}</h1>}
+                {subtitle && (
+                  <p className="text-xs leading-6 text-muted-foreground md:text-sm">{subtitle}</p>
+                )}
               </div>
             </div>
             {action && <div className="shrink-0">{action}</div>}
@@ -125,6 +128,7 @@ export function AppShell({
           })}
         </div>
       </nav>
+      <ShareAchievement />
     </div>
   );
 }

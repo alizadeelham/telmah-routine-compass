@@ -7,9 +7,15 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "به تلماه خوش اومدی | کامیونیتی رشد فردی" },
-      { name: "description", content: "اینجا قراره کنار هم رشد کنیم؛ بدون رقابت، با آرامش و استمرار." },
+      {
+        name: "description",
+        content: "اینجا قراره کنار هم رشد کنیم؛ بدون رقابت، با آرامش و استمرار.",
+      },
       { property: "og:title", content: "به تلماه خوش اومدی | تلماه" },
-      { property: "og:description", content: "رشد کن، پیشرفتت رو ببین و از رشد دیگران الهام بگیر." },
+      {
+        property: "og:description",
+        content: "رشد کن، پیشرفتت رو ببین و از رشد دیگران الهام بگیر.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -56,7 +62,7 @@ function Index() {
       </header>
 
       <main className="mx-auto my-auto flex w-full max-w-3xl flex-col items-center py-10 text-center">
-        <div className="mb-7 rounded-[2rem] bg-card p-3 shadow-md ring-1 ring-gold/25">
+        <div className="mb-7 rounded-[2rem] bg-card p-3 ring-1 ring-gold/25">
           <img
             src={telmahLogo.url}
             alt="لوگوی تلماه"
@@ -72,8 +78,8 @@ function Index() {
           به تلماه خوش اومدی
         </h1>
         <p className="mt-4 max-w-lg text-base leading-8 text-muted-foreground md:text-lg">
-          اینجا قراره کنار هم رشد کنیم. یک فضای آرام، مثبت و بدون مقایسه برای ساختن زندگی
-          سالم‌تر و معنادارتر.
+          اینجا قراره کنار هم رشد کنیم. یک فضای آرام، مثبت و بدون مقایسه برای ساختن زندگی سالم‌تر و
+          معنادارتر.
         </p>
 
         <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">

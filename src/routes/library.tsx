@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Clock, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
 import type { LibraryItem } from "@/data/telmah-mock";
 import { useTelmah } from "@/lib/telmah-store";
 
@@ -9,7 +10,10 @@ export const Route = createFileRoute("/library")({
   head: () => ({
     meta: [
       { title: "کتابخانه رشد | تلماه" },
-      { name: "description", content: "مقالات و تمرین‌های کوتاه فارسی برای آرامش ذهن، عادت‌سازی و سبک زندگی سالم." },
+      {
+        name: "description",
+        content: "مقالات و تمرین‌های کوتاه فارسی برای آرامش ذهن، عادت‌سازی و سبک زندگی سالم.",
+      },
       { property: "og:title", content: "کتابخانه رشد | تلماه" },
       { property: "og:description", content: "مطالب و تمرین‌های کوتاه و کاربردی برای رشد فردی." },
       { property: "og:type", content: "website" },
@@ -42,18 +46,19 @@ function LibraryPage() {
     <AppShell title="کتابخانه رشد" subtitle="مطالب و تمرین‌های کوتاه برای همراهی روزانه">
       {activeItem ? (
         <article className="mx-auto max-w-2xl space-y-6">
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => setActiveItem(null)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
           >
             <ArrowRight className="h-4 w-4" />
             <span>بازگشت به کتابخانه</span>
-          </button>
+          </Button>
 
           <div className="telmah-card overflow-hidden">
             <div
-              className={`flex h-36 flex-col justify-between p-6 ${
+              className={`flex min-h-36 flex-col justify-between gap-4 p-6 ${
                 activeItem.coverTint === "sage"
                   ? "bg-sage-light"
                   : activeItem.coverTint === "gold"
@@ -93,7 +98,8 @@ function LibraryPage() {
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
-              <button
+              <Button
+                variant="ghost"
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
@@ -104,17 +110,18 @@ function LibraryPage() {
                 }`}
               >
                 {cat}
-              </button>
+              </Button>
             ))}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visibleItems.map((item) => (
-              <button
+              <Button
+                variant="ghost"
                 key={item.id}
                 type="button"
                 onClick={() => setActiveItem(item)}
-                className="telmah-card flex flex-col justify-between overflow-hidden text-right transition-transform hover:-translate-y-0.5"
+                className="telmah-card h-auto whitespace-normal flex flex-col items-stretch justify-between overflow-hidden p-0 text-right transition-colors hover:border-primary/40"
               >
                 <div>
                   <div
@@ -143,7 +150,7 @@ function LibraryPage() {
                   </span>
                   <span className="font-semibold text-primary">مشاهده</span>
                 </div>
-              </button>
+              </Button>
             ))}
           </div>
         </div>

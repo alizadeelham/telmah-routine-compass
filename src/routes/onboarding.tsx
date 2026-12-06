@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
+import { Button } from "@/components/ui/button";
 import { INTEREST_OPTIONS, type InterestId } from "@/data/telmah-mock";
 import { toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
@@ -10,7 +11,10 @@ export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
       { title: "شروع مسیر | تلماه" },
-      { name: "description", content: "پروفایل کوتاهت را بساز و اولین عادت کوچک مسیرت را انتخاب کن." },
+      {
+        name: "description",
+        content: "پروفایل کوتاهت را بساز و اولین عادت کوچک مسیرت را انتخاب کن.",
+      },
       { property: "og:title", content: "شروع مسیر | تلماه" },
       { property: "og:description", content: "شروع مسیر رشد فردی در تلماه." },
       { property: "og:type", content: "website" },
@@ -35,7 +39,9 @@ function OnboardingPage() {
   const [name, setName] = useState(user.name);
   const [interests, setInterests] = useState<InterestId[]>(user.interests);
   const [initialGoal, setInitialGoal] = useState("ساختن یک روتین صبحگاهی آرام و منظم");
-  const [initialHabit, setInitialHabit] = useState(SUGGESTED_HABITS[0] ?? "۱۰ دقیقه مدیتیشن صبحگاهی");
+  const [initialHabit, setInitialHabit] = useState(
+    SUGGESTED_HABITS[0] ?? "۱۰ دقیقه مدیتیشن صبحگاهی",
+  );
 
   const toggleInterest = (id: InterestId) => {
     setInterests((prev) =>
@@ -99,11 +105,12 @@ function OnboardingPage() {
                 {INTEREST_OPTIONS.map((opt) => {
                   const selected = interests.includes(opt.id);
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={opt.id}
                       type="button"
                       onClick={() => toggleInterest(opt.id)}
-                      className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-right text-sm transition-colors ${
+                      className={`h-auto whitespace-normal flex items-center justify-between rounded-2xl border px-4 py-3 text-right text-sm transition-colors ${
                         selected
                           ? "border-primary bg-sage-light font-semibold text-foreground"
                           : "border-border bg-background text-muted-foreground hover:bg-cream"
@@ -111,7 +118,7 @@ function OnboardingPage() {
                     >
                       <span>{opt.label}</span>
                       {selected && <Check className="h-4 w-4 text-primary" />}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -144,11 +151,12 @@ function OnboardingPage() {
                 {SUGGESTED_HABITS.map((habit) => {
                   const active = initialHabit === habit;
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={habit}
                       type="button"
                       onClick={() => setInitialHabit(habit)}
-                      className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors ${
+                      className={`h-auto whitespace-normal flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors ${
                         active
                           ? "border-primary bg-sage-light font-semibold"
                           : "border-border bg-background hover:bg-cream"
@@ -156,7 +164,7 @@ function OnboardingPage() {
                     >
                       <span>{habit}</span>
                       {active && <Check className="h-4 w-4 text-primary" />}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -165,36 +173,39 @@ function OnboardingPage() {
 
           <div className="mt-8 flex items-center justify-between gap-3">
             {step > 1 ? (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => setStep((s) => s - 1)}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-border px-4 py-2.5 text-sm text-muted-foreground hover:bg-cream"
+                className="h-auto inline-flex items-center gap-1.5 rounded-2xl border border-border px-4 py-2.5 text-sm text-muted-foreground hover:bg-cream"
               >
                 <ArrowRight className="h-4 w-4" />
                 <span>قبلی</span>
-              </button>
+              </Button>
             ) : (
               <span />
             )}
 
             {step < 4 ? (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => setStep((s) => s + 1)}
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
+                className="h-auto inline-flex items-center gap-1.5 rounded-2xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
               >
                 <span>ادامه</span>
                 <ArrowLeft className="h-4 w-4" />
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={handleFinish}
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
+                className="h-auto inline-flex items-center gap-1.5 rounded-2xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95"
               >
                 <span>ورود به خانه تلماه</span>
                 <ArrowLeft className="h-4 w-4" />
-              </button>
+              </Button>
             )}
           </div>
         </div>

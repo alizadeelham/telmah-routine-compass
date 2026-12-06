@@ -20,6 +20,15 @@ import {
   type ReactionKey,
   type UserProfile,
 } from "@/data/telmah-mock";
+import {
+  achievementDraft,
+  goalStats,
+  seedLegacyActivities,
+  shouldSuggestShare,
+  syncHabits,
+  todayKey,
+  type ActivityRecord,
+} from "@/lib/activity-progress";
 
 const STORAGE_KEY = "telmah_mvp_state_v1";
 
@@ -32,6 +41,20 @@ interface TelmahState {
   challenges: Challenge[];
   posts: CommunityPost[];
   library: LibraryItem[];
+  activities: ActivityRecord[];
+  savedPostIds: string[];
+  hiddenPostIds: string[];
+  reportedPostIds: string[];
+  blockedAuthors: string[];
+  successCount: number;
+  lastActiveDay: string;
+  reportReasons: Record<string, string>;
+}
+
+export interface ShareSuggestion {
+  draft: string;
+  goalTitle?: string;
+  isPrivate: boolean;
 }
 
 const DEFAULT_STATE: TelmahState = {
@@ -43,9 +66,20 @@ const DEFAULT_STATE: TelmahState = {
   challenges: INITIAL_CHALLENGES,
   posts: INITIAL_POSTS,
   library: INITIAL_LIBRARY,
+  activities: seedLegacyActivities(INITIAL_HABITS, todayKey()),
+  savedPostIds: [],
+  hiddenPostIds: [],
+  reportedPostIds: [],
+  blockedAuthors: [],
+  successCount: 0,
+  lastActiveDay: todayKey(),
+  reportReasons: {},
 };
 
 interface TelmahContextValue extends TelmahState {
+  today: string;
+  shareSuggestion: ShareSuggestion | null;
+  dismissShareSuggestion: () => void;
   completeOnboarding: (payload: {
     name: string;
     interests: InterestId[];
@@ -54,8 +88,21 @@ interface TelmahContextValue extends TelmahState {
   }) => void;
   toggleHabitToday: (habitId: string) => void;
   addHabit: (title: string, category: InterestId, frequencyLabel: string) => void;
-  addGoal: (title: string, category: InterestId, targetLabel: string, isPrivate: boolean) => void;
-  updateGoalProgress: (goalId: string, progress: number) => void;
+  addGoal: (
+    title: string,
+    category: InterestId,
+    targetLabel: string,
+    isPrivate: boolean,
+    linkedHabitIds: string[],
+  ) => void;
+  logGoalActivity: (goalId: string, title: string) => void;
+  setGoalPlan: (goalId: string, activityTarget: number, linkedHabitIds: string[]) => void;
+  addMilestone: (goalId: string, title: string, subtitle: string) => void;
+  completeMilestone: (milestoneId: string) => void;
+  toggleSavedPost: (postId: string) => void;
+  reportPost: (postId: string, reason: string) => void;
+  blockAuthor: (authorName: string) => void;
+  unblockAuthor: (authorName: string) => void;
   toggleReaction: (postId: string, reaction: ReactionKey) => void;
   addComment: (postId: string, text: string) => void;
   createPost: (payload: {
@@ -80,24 +127,71 @@ function makeInitials(name: string): string {
   return `${(parts[0] ?? "")[0] ?? ""}${(parts[1] ?? "")[0] ?? ""}`;
 }
 
+function persianDayLabel(key: string): string {
+  try {
+    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    }).format(new Date(`${key}T12:00:00Z`));
+  } catch {
+    return "امروز";
+  }
+}
+
 export function TelmahProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<TelmahState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [shareSuggestion, setShareSuggestion] = useState<ShareSuggestion | null>(null);
+  const [today, setToday] = useState(todayKey);
+
+  useEffect(() => {
+    const refreshDay = () => setToday(todayKey());
+    const timer = window.setInterval(refreshDay, 60_000);
+    window.addEventListener("focus", refreshDay);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshDay);
+    };
+  }, []);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<TelmahState>;
+        const habits = parsed.habits ?? DEFAULT_STATE.habits;
+        const activities = parsed.activities ?? seedLegacyActivities(habits, today);
         setState({
           user: parsed.user ?? DEFAULT_STATE.user,
-          habits: parsed.habits ?? DEFAULT_STATE.habits,
+          habits: syncHabits(habits, activities, today),
           goals: parsed.goals ?? DEFAULT_STATE.goals,
-          milestones: parsed.milestones ?? DEFAULT_STATE.milestones,
+          milestones: (parsed.milestones ?? DEFAULT_STATE.milestones).map((m) => ({
+            ...DEFAULT_STATE.milestones.find((initial) => initial.id === m.id),
+            ...m,
+          })),
           groups: parsed.groups ?? DEFAULT_STATE.groups,
           challenges: parsed.challenges ?? DEFAULT_STATE.challenges,
           posts: parsed.posts ?? DEFAULT_STATE.posts,
           library: DEFAULT_STATE.library,
+          activities,
+          savedPostIds: parsed.savedPostIds ?? [],
+          hiddenPostIds: parsed.hiddenPostIds ?? [],
+          reportedPostIds: parsed.reportedPostIds ?? [],
+          blockedAuthors: parsed.blockedAuthors ?? [],
+          successCount: parsed.successCount ?? 0,
+          lastActiveDay: parsed.lastActiveDay ?? today,
+          reportReasons: parsed.reportReasons ?? {},
+        });
+      } else {
+        setState((prev) => {
+          const activities = seedLegacyActivities(prev.habits, today);
+          return {
+            ...prev,
+            activities,
+            lastActiveDay: today,
+            habits: syncHabits(prev.habits, activities, today),
+          };
         });
       }
     } catch {
@@ -106,6 +200,20 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
       setHydrated(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    setState((prev) =>
+      prev.lastActiveDay === today
+        ? prev
+        : {
+            ...prev,
+            lastActiveDay: today,
+            habits: syncHabits(prev.habits, prev.activities, today),
+            challenges: prev.challenges.map((ch) => ({ ...ch, checkedInToday: false })),
+          },
+    );
+  }, [today, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -131,16 +239,20 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
                 id: `g-${Date.now()}`,
                 title: initialGoal.trim(),
                 category: interests[0] ?? "self-growth",
-                progress: 15,
+                progress: 0,
                 targetLabel: "هدف شروع مسیر",
                 isPrivate: false,
+                activityTarget: 20,
+                createdOn: today,
               },
               ...prev.goals,
             ]
           : prev.goals;
 
       const nextHabits =
-        initialHabit && initialHabit.trim() && !prev.habits.some((h) => h.title === initialHabit.trim())
+        initialHabit &&
+        initialHabit.trim() &&
+        !prev.habits.some((h) => h.title === initialHabit.trim())
           ? [
               {
                 id: `h-${Date.now()}`,
@@ -171,20 +283,25 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
   };
 
   const toggleHabitToday = (habitId: string) => {
+    const habit = state.habits.find((h) => h.id === habitId);
+    if (!habit) return;
+    const done = state.activities.some((a) => a.habitId === habitId && a.date === today);
+    const activities = done
+      ? state.activities.filter((a) => !(a.habitId === habitId && a.date === today))
+      : [
+          { id: `habit-${habitId}-${today}`, date: today, title: habit.title, habitId },
+          ...state.activities,
+        ];
+    const successCount = done ? state.successCount : state.successCount + 1;
     setState((prev) => ({
       ...prev,
-      habits: prev.habits.map((h) => {
-        if (h.id !== habitId) return h;
-        const nextDone = !h.completedToday;
-        const nextHistory = [...h.weeklyHistory.slice(0, 6), nextDone];
-        return {
-          ...h,
-          completedToday: nextDone,
-          weeklyHistory: nextHistory,
-          streakDays: nextDone ? h.streakDays + 1 : Math.max(0, h.streakDays - 1),
-        };
-      }),
+      activities,
+      successCount,
+      habits: syncHabits(prev.habits, activities, today),
     }));
+    if (!done && shouldSuggestShare(successCount)) {
+      setShareSuggestion({ draft: achievementDraft(), isPrivate: false });
+    }
   };
 
   const addHabit = (title: string, category: InterestId, frequencyLabel: string) => {
@@ -207,7 +324,13 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const addGoal = (title: string, category: InterestId, targetLabel: string, isPrivate: boolean) => {
+  const addGoal = (
+    title: string,
+    category: InterestId,
+    targetLabel: string,
+    isPrivate: boolean,
+    linkedHabitIds: string[],
+  ) => {
     const trimmed = title.trim();
     if (!trimmed) return;
     setState((prev) => ({
@@ -217,22 +340,107 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
           id: `g-${Date.now()}`,
           title: trimmed,
           category,
-          progress: 10,
+          progress: 0,
           targetLabel: targetLabel.trim() || "این ماه",
           isPrivate,
+          linkedHabitIds,
+          activityTarget: 20,
+          createdOn: today,
         },
         ...prev.goals,
       ],
     }));
   };
 
-  const updateGoalProgress = (goalId: string, progress: number) => {
-    const clamped = Math.max(0, Math.min(100, progress));
+  const logGoalActivity = (goalId: string, title: string) => {
+    const goal = state.goals.find((g) => g.id === goalId);
+    const clean = title.trim();
+    if (!goal || !clean) return;
+    const successCount = state.successCount + 1;
     setState((prev) => ({
       ...prev,
-      goals: prev.goals.map((g) => (g.id === goalId ? { ...g, progress: clamped } : g)),
+      successCount,
+      activities: [
+        { id: `a-${Date.now()}`, date: today, title: clean, goalId },
+        ...prev.activities,
+      ],
+    }));
+    if (shouldSuggestShare(successCount))
+      setShareSuggestion({ draft: achievementDraft(goal), isPrivate: goal.isPrivate });
+  };
+
+  const setGoalPlan = (goalId: string, activityTarget: number, linkedHabitIds: string[]) => {
+    if (!Number.isInteger(activityTarget) || activityTarget < 1) return;
+    setState((prev) => ({
+      ...prev,
+      goals: prev.goals.map((g) =>
+        g.id === goalId ? { ...g, activityTarget, linkedHabitIds } : g,
+      ),
     }));
   };
+
+  const addMilestone = (goalId: string, title: string, subtitle: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    setState((prev) => ({
+      ...prev,
+      milestones: [
+        {
+          id: `m-${Date.now()}`,
+          goalId,
+          title: clean,
+          subtitle: subtitle.trim() || "نقطه عطف بعدی مسیر",
+          dateLabel: "برنامه‌ریزی شده",
+          completed: false,
+        },
+        ...prev.milestones,
+      ],
+    }));
+  };
+
+  const completeMilestone = (milestoneId: string) => {
+    const milestone = state.milestones.find((m) => m.id === milestoneId);
+    if (!milestone || milestone.completed !== false) return;
+    const done = {
+      ...milestone,
+      completed: true,
+      completedOn: today,
+      dateLabel: persianDayLabel(today),
+    };
+    const goal = state.goals.find((g) => g.id === milestone.goalId);
+    setState((prev) => ({
+      ...prev,
+      milestones: prev.milestones.map((m) => (m.id === milestoneId ? done : m)),
+    }));
+    setShareSuggestion({
+      draft: achievementDraft(goal, done),
+      isPrivate: Boolean(goal?.isPrivate),
+    });
+  };
+
+  const toggleInList = (key: "savedPostIds", id: string) =>
+    setState((prev) => ({
+      ...prev,
+      [key]: prev[key].includes(id) ? prev[key].filter((x) => x !== id) : [...prev[key], id],
+    }));
+  const toggleSavedPost = (postId: string) => toggleInList("savedPostIds", postId);
+  const reportPost = (postId: string, reason: string) =>
+    setState((prev) => ({
+      ...prev,
+      reportReasons: { ...prev.reportReasons, [postId]: reason },
+      reportedPostIds: [...new Set([...prev.reportedPostIds, postId])],
+      hiddenPostIds: [...new Set([...prev.hiddenPostIds, postId])],
+    }));
+  const blockAuthor = (authorName: string) =>
+    setState((prev) => ({
+      ...prev,
+      blockedAuthors: [...new Set([...prev.blockedAuthors, authorName])],
+    }));
+  const unblockAuthor = (authorName: string) =>
+    setState((prev) => ({
+      ...prev,
+      blockedAuthors: prev.blockedAuthors.filter((name) => name !== authorName),
+    }));
 
   const toggleReaction = (postId: string, reaction: ReactionKey) => {
     setState((prev) => ({
@@ -327,8 +535,21 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
   };
 
   const checkInChallenge = (challengeId: string) => {
+    const challenge = state.challenges.find((ch) => ch.id === challengeId);
+    if (!challenge || challenge.checkedInToday) return;
+    const successCount = state.successCount + 1;
     setState((prev) => ({
       ...prev,
+      successCount,
+      activities: [
+        {
+          id: `challenge-${challengeId}-${today}`,
+          date: today,
+          title: challenge.title,
+          challengeId,
+        },
+        ...prev.activities,
+      ],
       challenges: prev.challenges.map((ch) => {
         if (ch.id !== challengeId || ch.checkedInToday) return ch;
         return {
@@ -339,6 +560,8 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         };
       }),
     }));
+    if (shouldSuggestShare(successCount))
+      setShareSuggestion({ draft: achievementDraft(), isPrivate: false });
   };
 
   const updatePrivacy = (key: keyof UserProfile["privacy"], value: boolean) => {
@@ -368,11 +591,25 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     <TelmahContext.Provider
       value={{
         ...state,
+        goals: state.goals.map((g) => ({
+          ...g,
+          progress: goalStats(g, state.habits, state.activities, state.milestones).progress,
+        })),
+        today,
+        shareSuggestion,
+        dismissShareSuggestion: () => setShareSuggestion(null),
         completeOnboarding,
         toggleHabitToday,
         addHabit,
         addGoal,
-        updateGoalProgress,
+        logGoalActivity,
+        setGoalPlan,
+        addMilestone,
+        completeMilestone,
+        toggleSavedPost,
+        reportPost,
+        blockAuthor,
+        unblockAuthor,
         toggleReaction,
         addComment,
         createPost,
