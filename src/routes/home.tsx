@@ -62,6 +62,7 @@ function HomePage() {
         <HomeEmptyState />
       ) : (
         <div className="mx-auto max-w-2xl space-y-6">
+          <AIHabitCoach message={coach.message} allowConversation={coach.state === "restart"} />
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold">عادت‌های امروز</h2>
@@ -117,7 +118,6 @@ function HomePage() {
               </p>
             )}
           </section>
-          <AIHabitCoach message={coach.message} allowConversation={coach.state === "restart"} />
           <section className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
             <div>
               <h2 className="text-sm font-bold">قدم‌های این هفته</h2>
