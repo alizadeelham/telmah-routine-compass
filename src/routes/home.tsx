@@ -3,7 +3,7 @@ import { Check, ChevronLeft, Feather, PauseCircle, Sparkles } from "lucide-react
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
-import { GoalJourneyWizard } from "@/components/GoalJourneyWizard";
+import { HomeEmptyState } from "@/components/HomeEmptyState";
 import { Button } from "@/components/ui/button";
 import { TELMAH_ILLUSTRATIONS } from "@/lib/telmah-illustrations";
 import { journeyProgress } from "@/lib/telmah-journey";
@@ -48,17 +48,12 @@ function HomePage() {
   return (
     <AppShell title={`سلام ${firstName} جان`} subtitle={formatJalaliDate()}>
       {!activeJourney ? (
-        <div className="mx-auto max-w-xl space-y-5">
-          <p className="text-sm leading-7 text-muted-foreground">
-            هنوز هدف فعالی نداری. هر وقت آماده بودی، با یک هدف مشخص و قدم‌های کوچک شروع کن.
-          </p>
-          <GoalJourneyWizard
-            onConfirm={(answers, plan) => {
-              startJourney(answers, plan);
-              toast.success("مسیر جدیدت با قدم‌های سبک ساخته شد.");
-            }}
-          />
-        </div>
+        <HomeEmptyState
+          onGoalConfirmed={(answers, plan) => {
+            startJourney(answers, plan);
+            toast.success("مسیر جدیدت با قدم‌های سبک ساخته شد.");
+          }}
+        />
       ) : activeJourney.status === "completed" && stats ? (
         <div className="mx-auto max-w-xl">
           <section className="telmah-card space-y-5 p-6 text-center">

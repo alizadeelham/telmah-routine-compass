@@ -4,11 +4,22 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { GoalJourneyWizard } from "@/components/GoalJourneyWizard";
+import { ProgressReports } from "@/components/ProgressReports";
 import { Button } from "@/components/ui/button";
+import type { Habit, InterestId } from "@/data/telmah-mock";
+import type { ActivityRecord } from "@/lib/activity-progress";
 import { TELMAH_ILLUSTRATIONS } from "@/lib/telmah-illustrations";
-import { journeyProgress } from "@/lib/telmah-journey";
+import { journeyProgress, type GoalDomain } from "@/lib/telmah-journey";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
+
+const DOMAIN_TO_INTEREST: Record<GoalDomain, InterestId> = {
+  health: "fitness",
+  exam: "reading",
+  career: "organization",
+  language: "reading",
+  general: "self-growth",
+};
 
 export const Route = createFileRoute("/progress")({
   head: () => ({
@@ -29,6 +40,7 @@ export const Route = createFileRoute("/progress")({
 
 function ProgressPage() {
   const {
+    today,
     activeJourney,
     completedJourneys,
     startJourney,
@@ -48,6 +60,30 @@ function ProgressPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const stats = activeJourney ? journeyProgress(activeJourney) : null;
+  const reportHabits: Habit[] = activeJourney
+    ? activeJourney.plan.actions.map((action) => ({
+        id: action.id,
+        title: action.title,
+        category: DOMAIN_TO_INTEREST[activeJourney.domain],
+        frequencyLabel: "روزانه",
+        completedToday: activeJourney.logs.some(
+          (log) => log.actionId === action.id && log.date === today,
+        ),
+        weeklyHistory: [],
+        streakDays: 0,
+        scheduledDays: [0, 1, 2, 3, 4, 5, 6],
+        paused: activeJourney.status === "paused",
+        createdOn: activeJourney.createdOn,
+      }))
+    : [];
+  const reportActivities: ActivityRecord[] = activeJourney
+    ? activeJourney.logs.map((log) => ({
+        id: log.id,
+        date: log.date,
+        title: log.actionTitle,
+        habitId: log.actionId,
+      }))
+    : [];
 
   const openEdit = () => {
     if (!activeJourney) return;
@@ -269,6 +305,10 @@ function ProgressPage() {
               ))}
             </div>
           </section>
+        )}
+
+        {activeJourney && (
+          <ProgressReports habits={reportHabits} activities={reportActivities} today={today} />
         )}
 
         {completedJourneys.length > 0 && (

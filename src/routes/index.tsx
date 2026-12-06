@@ -92,7 +92,7 @@ function Index() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <Link
-            to="/home"
+            to="/home/first-visit"
             className="inline-flex flex-1 items-center justify-center rounded-2xl border border-border bg-card px-6 py-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-cream"
           >
             ورود سریع (نسخه نمایشی)
