@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronLeft } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ChevronLeft,
+  Footprints,
+  GlassWater,
+  Icon,
+  ListChecks,
+  Sprout,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -12,6 +21,37 @@ import { dailyCoach } from "@/lib/telmah-ai-mock";
 import { habitPeriodStats, isHabitScheduled, recentDays } from "@/lib/activity-progress";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
+import type { InterestId } from "@/data/telmah-mock";
+
+function HabitSymbol({ category }: { category: InterestId }) {
+  if (category === "mindfulness") {
+    return (
+      <Icon
+        iconNode={[
+          ["circle", { cx: "12", cy: "4.5", r: "2", key: "head" }],
+          [
+            "path",
+            {
+              d: "M9 9c1.5-1 4.5-1 6 0l2 5 3 1M9 9l-2 5-3 1M9 10v5l-5 3c-2 1.5 0 3 3 3h10c3 0 5-1.5 3-3l-5-3v-5M8 18l8 3M16 18l-8 3",
+              key: "seated",
+            },
+          ],
+        ]}
+        className="size-5 text-primary"
+        strokeWidth={1.6}
+        aria-hidden="true"
+      />
+    );
+  }
+  const Symbol = {
+    fitness: Footprints,
+    nutrition: GlassWater,
+    reading: BookOpen,
+    "self-growth": Sprout,
+    organization: ListChecks,
+  }[category];
+  return <Symbol className="size-5 text-primary" strokeWidth={1.6} aria-hidden="true" />;
+}
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -102,7 +142,12 @@ function HomePage() {
                       {habit.completedToday && <Check className="size-4" />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{habit.title}</span>
+                      <span className="flex items-center gap-2 text-sm font-semibold">
+                        <span className="shrink-0">
+                          <HabitSymbol category={habit.category} />
+                        </span>
+                        <span>{habit.title}</span>
+                      </span>
                       <span className="block text-xs font-normal leading-6 text-muted-foreground">
                         {habit.description || habit.frequencyLabel}
                       </span>
