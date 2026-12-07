@@ -91,7 +91,7 @@ export function AppShell({
                   />
                 </Link>
                 <div className="min-w-0">
-                  {title && <h1 className="whitespace-nowrap text-lg font-bold md:text-xl">{title}</h1>}
+                  {title && <h1 className="line-clamp-2 text-base font-bold leading-6 sm:text-lg md:text-xl">{title}</h1>}
                   {subtitle && (
                     <p className="truncate text-xs leading-6 text-muted-foreground md:text-sm">{subtitle}</p>
                   )}

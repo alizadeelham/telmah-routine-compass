@@ -46,7 +46,13 @@ export function NotificationCenter() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent dir="rtl" align="end" className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
+      <PopoverContent
+        dir="rtl"
+        align="end"
+        sideOffset={8}
+        collisionPadding={12}
+        className="w-[calc(100vw-1.5rem)] max-w-sm p-0"
+      >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h2 className="text-sm font-bold">اعلان‌ها</h2>
