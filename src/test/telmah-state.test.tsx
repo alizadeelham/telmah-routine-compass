@@ -37,6 +37,20 @@ describe("Consent and persistence", () => {
     expect(state().activeJourney).toEqual(beforeJourney);
   });
 
+  it("keeps a ready-made profile picture after saving and lets the user remove it again", async () => {
+    await act(async () => {
+      expect(await state().updateProfile("", "", null, false, "girl")).toBe(true);
+    });
+    expect(state().user.avatarIsDefault).toBe(true);
+    expect(state().user.avatarUrl).toContain("/__l5e/assets-v1/");
+
+    await act(async () => {
+      expect(await state().updateProfile("", "", null, true, null)).toBe(true);
+    });
+    expect(state().user.avatarUrl).toBeUndefined();
+    expect(state().user.avatarIsDefault).toBeUndefined();
+  });
+
   it("only confirmed suggestion acceptance creates a private goal and its linked scheduled habit", () => {
     const beforeGoals = state().goals.length;
     const beforeHabits = state().habits.length;

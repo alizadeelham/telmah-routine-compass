@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useTelmah } from "@/lib/telmah-store";
 import { useTelmahAuth } from "@/lib/telmah-auth";
+import { DEFAULT_AVATARS, findDefaultAvatar } from "@/lib/default-avatars";
 import { supabase } from "@/integrations/supabase/client";
 import {
   PROFILE_PHOTO_ACCEPT,
@@ -43,6 +44,7 @@ function ProfilePage() {
   const [photoDraft, setPhotoDraft] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
+  const [defaultAvatarDraft, setDefaultAvatarDraft] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -60,13 +62,21 @@ function ProfilePage() {
       setEditing(false);
       setPhotoDraft(null);
       setRemovePhoto(false);
+      setDefaultAvatarDraft(null);
       return;
     }
     setNameDraft(user.name);
     setBioDraft(user.bio);
     setPhotoDraft(null);
     setRemovePhoto(false);
+    setDefaultAvatarDraft(null);
     setEditing(true);
+  };
+
+  const chooseDefaultAvatar = (avatarSrc: string) => {
+    setDefaultAvatarDraft(avatarSrc);
+    setPhotoDraft(null);
+    setRemovePhoto(false);
   };
 
   const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -80,6 +90,7 @@ function ProfilePage() {
     }
     setPhotoDraft(file);
     setRemovePhoto(false);
+    setDefaultAvatarDraft(null);
   };
 
   const handleSave = async (event: FormEvent) => {
@@ -93,7 +104,13 @@ function ProfilePage() {
     }
 
     setSaving(true);
-    const saved = await updateProfile(nameDraft, bioDraft, photoDraft, removePhoto);
+    const saved = await updateProfile(
+      nameDraft,
+      bioDraft,
+      photoDraft,
+      removePhoto,
+      defaultAvatarDraft,
+    );
     setSaving(false);
     if (!saved) {
       toast.error("ذخیره عکس انجام نشد؛ اتصال را بررسی کن یا عکس دیگری انتخاب کن.");
@@ -103,6 +120,7 @@ function ProfilePage() {
     setEditing(false);
     setPhotoDraft(null);
     setRemovePhoto(false);
+    setDefaultAvatarDraft(null);
     toast.success("تغییرات پروفایل ذخیره شد.");
   };
 
@@ -121,8 +139,12 @@ function ProfilePage() {
     error: "ذخیره ابری انجام نشد؛ پس از برقراری اتصال، صفحه را دوباره بارگذاری کن",
   }[cloudStatus];
 
-  const displayedAvatar = photoPreview ?? (!removePhoto ? user.avatarUrl : undefined);
-  const hasRemovablePhoto = Boolean(displayedAvatar);
+  const selectedDefaultAvatar = defaultAvatarDraft ?? (user.avatarIsDefault ? user.avatarUrl : undefined);
+  const displayedAvatar =
+    photoPreview ??
+    defaultAvatarDraft ??
+    (!removePhoto ? (user.avatarIsDefault ? user.avatarUrl : undefined) : undefined);
+  const hasRemovablePhoto = Boolean(displayedAvatar) || (!removePhoto && Boolean(user.avatarUrl));
 
   return (
     <AppShell
@@ -141,7 +163,12 @@ function ProfilePage() {
         <section className="telmah-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-sage-light text-lg font-bold text-foreground">
+              <button
+                type="button"
+                onClick={toggleEditing}
+                aria-label="انتخاب عکس پروفایل"
+                className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-sage-light text-lg font-bold text-foreground transition-colors hover:bg-sage-light/70"
+              >
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt="تصویر پروفایل" className="size-full object-cover" />
                 ) : user.name ? (
@@ -149,7 +176,7 @@ function ProfilePage() {
                 ) : (
                   <UserRound className="size-7 text-primary" aria-hidden="true" />
                 )}
-              </div>
+              </button>
               <div>
                 <h2 className="text-lg font-bold">{user.name || "همراه تلما"}</h2>
                 <p className="mt-1 max-w-md text-xs leading-6 text-muted-foreground">
@@ -187,6 +214,30 @@ function ProfilePage() {
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     اختیاری · JPG، PNG یا WebP · حداکثر {PROFILE_PHOTO_MAX_BYTES / 1024 / 1024} مگابایت
                   </p>
+                  <div className="mt-3">
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      یا یکی از تصویرهای آماده تلما را انتخاب کن
+                    </p>
+                    <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+                      {DEFAULT_AVATARS.map((avatar) => {
+                        const selected = selectedDefaultAvatar === avatar.src;
+                        return (
+                          <button
+                            key={avatar.id}
+                            type="button"
+                            onClick={() => chooseDefaultAvatar(avatar.src)}
+                            aria-pressed={selected}
+                            aria-label={avatar.label}
+                            className={`flex size-14 items-center justify-center overflow-hidden rounded-full border-2 bg-card transition-colors ${
+                              selected ? "border-primary" : "border-border hover:border-primary/60"
+                            }`}
+                          >
+                            <img src={avatar.src} alt="" className="size-full object-cover" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                     <input
                       ref={fileInputRef}
@@ -210,6 +261,7 @@ function ProfilePage() {
                         onClick={() => {
                           setPhotoDraft(null);
                           setRemovePhoto(true);
+                          setDefaultAvatarDraft(null);
                         }}
                       >
                         <Trash2 className="size-4" /> حذف عکس

@@ -11,6 +11,8 @@ export interface UserProfile {
   avatarUrl?: string;
   /** Private storage object path for account avatars; avatarUrl is only for display. */
   avatarPath?: string;
+  /** True when the picture is one of Telma's ready-made avatars rather than an uploaded photo. */
+  avatarIsDefault?: boolean;
   interests: InterestId[];
   onboarded: boolean;
   privacy: {

@@ -50,6 +50,7 @@ import {
   type TelmaNotification,
 } from "@/lib/telmah-notifications";
 import { avatarBlobToDataUrl, prepareProfileAvatar } from "@/lib/profile-image";
+import { findDefaultAvatar } from "@/lib/default-avatars";
 
 const LEGACY_STORAGE_KEY = "telmah_mvp_state_v1";
 const GUEST_ID_KEY = "telma_active_guest_id";
@@ -233,6 +234,7 @@ interface TelmahContextValue extends TelmahState {
     bio: string,
     photo?: File | null,
     removePhoto?: boolean,
+    defaultAvatarId?: string | null,
   ) => Promise<boolean>;
   startJourney: (answers: GoalDiscoveryAnswers, plan: JourneyPlan) => boolean;
   editActiveJourney: (title: string, timeframe: string, whyImportant: string) => void;
@@ -491,6 +493,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
             avatarInitials: makeInitials(profile.display_name),
             ...(avatarUrl ? { avatarUrl } : {}),
             ...(profile.avatar_url ? { avatarPath: profile.avatar_url } : {}),
+            ...(findDefaultAvatar(profile.avatar_url) ? { avatarIsDefault: true } : {}),
             interests: Array.isArray(preferences["interests"])
               ? (preferences["interests"] as TelmahState["user"]["interests"])
               : accountState.user.interests,
@@ -1139,18 +1142,27 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     bio,
     photo = null,
     removePhoto = false,
+    defaultAvatarId = null,
   ) => {
     const previousAvatarPath = stateRef.current.user.avatarPath;
     let nextAvatarUrl = stateRef.current.user.avatarUrl;
     let nextAvatarPath = previousAvatarPath;
+    let nextAvatarIsDefault = stateRef.current.user.avatarIsDefault;
 
     if (removePhoto) {
       nextAvatarUrl = undefined;
       nextAvatarPath = undefined;
+      nextAvatarIsDefault = undefined;
     }
 
     try {
-      if (photo) {
+      if (defaultAvatarId) {
+        const chosen = findDefaultAvatar(defaultAvatarId);
+        if (!chosen) return false;
+        nextAvatarUrl = chosen.src;
+        nextAvatarPath = undefined;
+        nextAvatarIsDefault = true;
+      } else if (photo) {
         const prepared = await prepareProfileAvatar(photo);
         if (authUserId) {
           const extension = prepared.type === "image/png" ? "png" : prepared.type === "image/jpeg" ? "jpg" : "webp";
@@ -1180,7 +1192,12 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
 
     const cleanName = name.trim();
     setState((prev) => {
-      const { avatarUrl: _avatarUrl, avatarPath: _avatarPath, ...userWithoutAvatar } = prev.user;
+      const {
+        avatarUrl: _avatarUrl,
+        avatarPath: _avatarPath,
+        avatarIsDefault: _avatarIsDefault,
+        ...userWithoutAvatar
+      } = prev.user;
       return {
         ...prev,
         isDemo: false,
@@ -1191,6 +1208,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
           bio: bio.trim(),
           ...(nextAvatarUrl ? { avatarUrl: nextAvatarUrl } : {}),
           ...(nextAvatarPath ? { avatarPath: nextAvatarPath } : {}),
+          ...(nextAvatarIsDefault ? { avatarIsDefault: true } : {}),
         },
       };
     });
