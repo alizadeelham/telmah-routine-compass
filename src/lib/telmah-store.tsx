@@ -37,6 +37,7 @@ import {
   type ActiveJourney,
   type GoalDiscoveryAnswers,
   type JourneyPlan,
+  type MindfulnessReflectionNote,
 } from "@/lib/telmah-journey";
 
 const STORAGE_KEY = "telmah_mvp_state_v1";
@@ -61,6 +62,7 @@ interface TelmahState {
   isDemo: boolean;
   activeJourney: ActiveJourney | null;
   completedJourneys: ActiveJourney[];
+  mindfulnessNotes: MindfulnessReflectionNote[];
 }
 
 export interface ShareSuggestion {
@@ -147,6 +149,7 @@ const DEFAULT_STATE: TelmahState = {
   isDemo: true,
   activeJourney: createSampleJourney(todayKey()),
   completedJourneys: [],
+  mindfulnessNotes: [],
 };
 
 interface TelmahContextValue extends TelmahState {
@@ -217,6 +220,8 @@ interface TelmahContextValue extends TelmahState {
   completeActiveJourney: () => void;
   clearCompletedJourney: () => void;
   deleteActiveJourney: () => void;
+  saveMindfulnessNote: (text: string, promptTitle: string, noteId?: string) => boolean;
+  deleteMindfulnessNote: (noteId: string) => void;
 }
 
 const TelmahContext = createContext<TelmahContextValue | null>(null);
@@ -289,6 +294,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
               ? parsed.activeJourney
               : DEFAULT_STATE.activeJourney,
           completedJourneys: parsed.completedJourneys ?? [],
+          mindfulnessNotes: parsed.mindfulnessNotes ?? [],
         });
       } else {
         setState((prev) => {
@@ -1058,6 +1064,45 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, isDemo: false, activeJourney: null }));
   };
 
+  const saveMindfulnessNote: TelmahContextValue["saveMindfulnessNote"] = (
+    text,
+    promptTitle,
+    noteId,
+  ) => {
+    const clean = text.trim();
+    if (!clean) return false;
+    setState((prev) => {
+      const existing = noteId ? prev.mindfulnessNotes.find((n) => n.id === noteId) : undefined;
+      if (existing) {
+        return {
+          ...prev,
+          mindfulnessNotes: prev.mindfulnessNotes.map((n) =>
+            n.id === noteId ? { ...n, text: clean, updatedOn: today } : n,
+          ),
+        };
+      }
+      const note: MindfulnessReflectionNote = {
+        id: `mn-${crypto.randomUUID()}`,
+        promptTitle,
+        text: clean,
+        createdOn: today,
+        updatedOn: today,
+      };
+      return {
+        ...prev,
+        mindfulnessNotes: [note, ...prev.mindfulnessNotes],
+      };
+    });
+    return true;
+  };
+
+  const deleteMindfulnessNote = (noteId: string) => {
+    setState((prev) => ({
+      ...prev,
+      mindfulnessNotes: prev.mindfulnessNotes.filter((n) => n.id !== noteId),
+    }));
+  };
+
   return (
     <TelmahContext.Provider
       value={{
@@ -1107,6 +1152,8 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         completeActiveJourney,
         clearCompletedJourney,
         deleteActiveJourney,
+        saveMindfulnessNote,
+        deleteMindfulnessNote,
       }}
     >
       {children}

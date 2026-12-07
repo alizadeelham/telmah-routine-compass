@@ -12,7 +12,7 @@ const REASONS: { id: CoachReason; label: string }[] = [
 ];
 export function AIHabitCoach({
   message,
-  title = "پیشنهاد امروز تلماه",
+  title = "پیشنهاد امروز تلما",
   allowConversation = false,
   editAction,
 }: {
@@ -33,7 +33,7 @@ export function AIHabitCoach({
         className="p-0 text-muted-foreground"
         onClick={() => setDismissed(false)}
       >
-        دیدن پیشنهاد تلماه
+        دیدن پیشنهاد تلما
       </Button>
     );
   return (

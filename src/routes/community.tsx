@@ -12,12 +12,12 @@ import { useTelmah } from "@/lib/telmah-store";
 export const Route = createFileRoute("/community")({
   head: () => ({
     meta: [
-      { title: "همراهان | تلماه" },
+      { title: "همراهان | تلما" },
       {
         name: "description",
-        content: "فضای عمومی الهام‌بخش، گروه‌های هم‌مسیر و چالش‌های غیررقابتی در تلماه.",
+        content: "فضای عمومی الهام‌بخش، گروه‌های هم‌مسیر و چالش‌های غیررقابتی در تلما.",
       },
-      { property: "og:title", content: "همراهان | تلماه" },
+      { property: "og:title", content: "همراهان | تلما" },
       { property: "og:description", content: "از تجربه و پیشرفت دیگران الهام بگیر." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -281,7 +281,7 @@ function CommunityPage() {
           <div className="space-y-4">
             <h2 className="text-base font-bold">چالش‌های رشد مشترک</h2>
             <p className="rounded-2xl bg-sage-light/60 px-4 py-3 text-xs leading-6 text-foreground">
-              چالش‌های تلماه بدون رتبه‌بندی و رقابت هستند؛ هر کسی با ریتم خودش همراه می‌شود.
+              چالش‌های تلما بدون رتبه‌بندی و رقابت هستند؛ هر کسی با ریتم خودش همراه می‌شود.
             </p>
             <div className="grid gap-4 md:grid-cols-3">
               {challenges.map((ch) => {

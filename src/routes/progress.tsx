@@ -24,12 +24,12 @@ const DOMAIN_TO_INTEREST: Record<GoalDomain, InterestId> = {
 export const Route = createFileRoute("/progress")({
   head: () => ({
     meta: [
-      { title: "مسیر من | تلماه" },
+      { title: "مسیر من | تلما" },
       {
         name: "description",
-        content: "وضعیت هدف فعال، پیشرفت واقعی، تنظیم برنامه و تاریخچه مسیرهای تکمیل‌شده در تلماه.",
+        content: "وضعیت هدف فعال، پیشرفت واقعی، تنظیم برنامه و تاریخچه مسیرهای تکمیل‌شده در تلما.",
       },
-      { property: "og:title", content: "مسیر من | تلماه" },
+      { property: "og:title", content: "مسیر من | تلما" },
       { property: "og:description", content: "پیگیری پیشرفت واقعی یک هدف فعال بدون فشار." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -200,7 +200,7 @@ function ProgressPage() {
             ) : (
               <div className="space-y-3 border-t border-border pt-4">
                 <p className="text-xs text-muted-foreground">
-                  در تلماه هر بار فقط یک هدف فعال داریم تا با تمرکز و آرامش پیش بروی.
+                  در تلما هر بار فقط یک هدف فعال داریم تا با تمرکز و آرامش پیش بروی.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={openEdit}>

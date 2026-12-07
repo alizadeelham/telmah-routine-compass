@@ -9,13 +9,13 @@ import { useTelmah } from "@/lib/telmah-store";
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "پروفایل من | تلماه" },
+      { title: "پروفایل من | تلما" },
       {
         name: "description",
-        content: "اطلاعات پروفایل، حوزه‌های مورد علاقه، دستاوردها و تنظیمات حریم خصوصی در تلماه.",
+        content: "اطلاعات پروفایل، حوزه‌های مورد علاقه، دستاوردها و تنظیمات حریم خصوصی در تلما.",
       },
-      { property: "og:title", content: "پروفایل من | تلماه" },
-      { property: "og:description", content: "مدیریت پروفایل و حریم خصوصی در تلماه." },
+      { property: "og:title", content: "پروفایل من | تلما" },
+      { property: "og:description", content: "مدیریت پروفایل و حریم خصوصی در تلما." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -39,7 +39,7 @@ function ProfilePage() {
   return (
     <AppShell
       title="پروفایل من"
-      subtitle="فضای شخصی و امن تو در تلماه"
+      subtitle="فضای شخصی و امن تو در تلما"
       action={
         <Link
           to="/"

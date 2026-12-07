@@ -8,13 +8,13 @@ import { useTelmah } from "@/lib/telmah-store";
 export const Route = createFileRoute("/home_/first-visit")({
   head: () => ({
     meta: [
-      { title: "اولین قدم در خانه | تلماه" },
+      { title: "اولین قدم در خانه | تلما" },
       {
         name: "description",
-        content: "خانه تلماه در آغاز مسیر؛ اولین هدف خودت را ثبت کن و با قدم‌های کوچک پیش برو.",
+        content: "خانه تلما در آغاز مسیر؛ اولین هدف خودت را ثبت کن و با قدم‌های کوچک پیش برو.",
       },
-      { property: "og:title", content: "اولین قدم در خانه | تلماه" },
-      { property: "og:description", content: "شروع آرام مسیر شخصی با ثبت اولین هدف در تلماه." },
+      { property: "og:title", content: "اولین قدم در خانه | تلما" },
+      { property: "og:description", content: "شروع آرام مسیر شخصی با ثبت اولین هدف در تلما." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -26,7 +26,7 @@ function FirstVisitHome() {
   const navigate = useNavigate();
   const { startJourney } = useTelmah();
   return (
-    <AppShell title="به خانه تلماه خوش اومدی" subtitle={formatJalaliDate()}>
+    <AppShell title="به خانه تلما خوش اومدی" subtitle={formatJalaliDate()}>
       <HomeEmptyState
         onGoalConfirmed={(answers, plan) => {
           const created = startJourney(answers, plan);

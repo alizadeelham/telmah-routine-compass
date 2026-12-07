@@ -38,11 +38,11 @@ export function AIGoalSetter({
         }}
       >
         <Sparkles />
-        کمک تلماه برای هدف‌گذاری
+        کمک تلما برای هدف‌گذاری
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent dir="rtl" className="max-h-[85dvh] overflow-y-auto">
-          <DialogTitle>یک هدف کوچک، با کمک تلماه</DialogTitle>
+          <DialogTitle>یک هدف کوچک، با کمک تلما</DialogTitle>
           <DialogDescription>پیشنهاد نمونه است؛ انتخاب و تأیید نهایی با توست.</DialogDescription>
           {step === 1 && (
             <form

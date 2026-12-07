@@ -79,10 +79,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "تلماه | رشد شخصی و عادت‌های کوچک" },
+      { title: "تلما | رشد شخصی و عادت‌های کوچک" },
       { name: "description", content: "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش." },
-      { name: "author", content: "تلماه" },
-      { property: "og:title", content: "تلماه | رشد شخصی و عادت‌های کوچک" },
+      { name: "author", content: "تلما" },
+      { property: "og:title", content: "تلما | رشد شخصی و عادت‌های کوچک" },
       {
         property: "og:description",
         content: "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش.",

@@ -12,13 +12,13 @@ export const Route = createFileRoute("/create-post")({
     typeof search["draft"] === "string" ? { draft: search["draft"] } : {},
   head: () => ({
     meta: [
-      { title: "ایجاد پست | تلماه" },
+      { title: "ایجاد پست | تلما" },
       {
         name: "description",
-        content: "دستاورد، مسیر یا آموخته جدیدت را با همراهان تلماه به اشتراک بگذار.",
+        content: "دستاورد، مسیر یا آموخته جدیدت را با همراهان تلما به اشتراک بگذار.",
       },
-      { property: "og:title", content: "ایجاد پست | تلماه" },
-      { property: "og:description", content: "اشتراک‌گذاری تجربه و رشد در تلماه." },
+      { property: "og:title", content: "ایجاد پست | تلما" },
+      { property: "og:description", content: "اشتراک‌گذاری تجربه و رشد در تلما." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

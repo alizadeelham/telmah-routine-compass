@@ -6,13 +6,13 @@ import { useTelmah } from "@/lib/telmah-store";
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
-      { title: "شروع مسیر | تلماه" },
+      { title: "شروع مسیر | تلما" },
       {
         name: "description",
         content: "هدفت را به زبان خودت بنویس و با چند سؤال کوتاه یک برنامه سبک و قابل انجام بساز.",
       },
-      { property: "og:title", content: "شروع مسیر | تلماه" },
-      { property: "og:description", content: "طراحی مسیر یک هدف فعال در تلماه." },
+      { property: "og:title", content: "شروع مسیر | تلما" },
+      { property: "og:description", content: "طراحی مسیر یک هدف فعال در تلما." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -29,8 +29,8 @@ function OnboardingPage() {
       <div className="w-full max-w-lg">
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <img src={telmahLogo.url} alt="تلماه" className="h-9 w-9 rounded-xl object-cover" />
-            <span className="text-base font-bold">تلماه</span>
+            <img src={telmahLogo.url} alt="تلما" className="h-9 w-9 rounded-xl object-cover" />
+            <span className="text-base font-bold">تلما</span>
           </div>
         </div>
         <GoalJourneyWizard

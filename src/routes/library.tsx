@@ -9,12 +9,12 @@ import { useTelmah } from "@/lib/telmah-store";
 export const Route = createFileRoute("/library")({
   head: () => ({
     meta: [
-      { title: "کتابخانه رشد | تلماه" },
+      { title: "کتابخانه رشد | تلما" },
       {
         name: "description",
         content: "مقالات و تمرین‌های کوتاه فارسی برای آرامش ذهن، عادت‌سازی و سبک زندگی سالم.",
       },
-      { property: "og:title", content: "کتابخانه رشد | تلماه" },
+      { property: "og:title", content: "کتابخانه رشد | تلما" },
       { property: "og:description", content: "مطالب و تمرین‌های کوتاه و کاربردی برای رشد فردی." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

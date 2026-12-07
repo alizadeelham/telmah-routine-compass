@@ -21,7 +21,7 @@ export function HomeEmptyState({
 
   return (
     <section className="mx-auto flex min-h-[60svh] max-w-sm flex-col items-center justify-center px-2 py-10 text-center">
-      <img src={telmahLogo.url} alt="تلماه" className="mb-6 size-16 rounded-2xl object-cover" />
+      <img src={telmahLogo.url} alt="تلما" className="mb-6 size-16 rounded-2xl object-cover" />
       <h2 className="text-xl font-bold leading-9">از یک هدف مشخص شروع کن</h2>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">
         هنوز هدفی ثبت نکردی؛ هر وقت آماده‌ای اولین هدفت را ثبت کن.

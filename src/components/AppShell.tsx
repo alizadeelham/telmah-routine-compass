@@ -30,11 +30,11 @@ export function AppShell({
             <Link to="/home" className="flex items-center gap-3 px-1">
               <img
                 src={telmahLogo.url}
-                alt="لوگوی تلماه"
+                alt="لوگوی تلما"
                 className="h-11 w-11 rounded-2xl object-cover shadow-xs"
               />
               <div>
-                <p className="text-lg font-bold tracking-tight text-foreground">تلماه</p>
+                <p className="text-lg font-bold tracking-tight text-foreground">تلما</p>
                 <p className="text-xs text-muted-foreground">رشد آرام و پیوسته</p>
               </div>
             </Link>
@@ -73,7 +73,7 @@ export function AppShell({
               <Link to="/home" className="md:hidden shrink-0">
                 <img
                   src={telmahLogo.url}
-                  alt="لوگوی تلماه"
+                  alt="لوگوی تلما"
                   className="h-9 w-9 rounded-xl object-cover"
                 />
               </Link>

@@ -6,12 +6,12 @@ import telmahLogo from "@/assets/telmah-logo.png.asset.json";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "به تلماه خوش اومدی | رشد شخصی" },
+      { title: "به تلما خوش اومدی | رشد شخصی" },
       {
         name: "description",
         content: "به خواسته‌هات برس، بدون اینکه در این مسیر خودت رو فراموش کنی.",
       },
-      { property: "og:title", content: "به تلماه خوش اومدی | تلماه" },
+      { property: "og:title", content: "به تلما خوش اومدی | تلما" },
       {
         property: "og:description",
         content:
@@ -49,10 +49,10 @@ function Index() {
         <div className="flex items-center gap-2.5">
           <img
             src={telmahLogo.url}
-            alt="لوگوی تلماه"
+            alt="لوگوی تلما"
             className="h-10 w-10 rounded-2xl object-cover shadow-xs"
           />
-          <span className="text-lg font-bold text-foreground">تلماه</span>
+          <span className="text-lg font-bold text-foreground">تلما</span>
         </div>
         <Link
           to="/home"
@@ -66,7 +66,7 @@ function Index() {
         <div className="mb-7 rounded-[2rem] bg-card p-3 ring-1 ring-gold/25">
           <img
             src={telmahLogo.url}
-            alt="لوگوی تلماه"
+            alt="لوگوی تلما"
             className="h-24 w-24 rounded-[1.5rem] object-cover md:h-28 md:w-28"
           />
         </div>
@@ -76,10 +76,10 @@ function Index() {
         </p>
 
         <h1 className="text-4xl font-extrabold tracking-tight text-foreground md:text-6xl">
-          به تلماه خوش اومدی
+          به تلما خوش اومدی
         </h1>
         <p className="mt-4 max-w-lg text-base leading-8 text-muted-foreground md:text-lg">
-          تلماه همراه آرام تو برای رسیدن به یک هدف مشخص است؛ با شروع سبک، اقدامات کوچک روزانه و
+          تلما همراه آرام تو برای رسیدن به یک هدف مشخص است؛ با شروع سبک، اقدامات کوچک روزانه و
           توجه به سلامت روان و جسم، بدون فشار و سرزنش.
         </p>
 
@@ -116,7 +116,7 @@ function Index() {
       </main>
 
       <footer className="mx-auto w-full max-w-4xl text-center text-xs text-muted-foreground">
-        تلماه — همراهی آرام برای پیشرفت واقعی
+        تلما — همراهی آرام برای پیشرفت واقعی
       </footer>
     </div>
   );

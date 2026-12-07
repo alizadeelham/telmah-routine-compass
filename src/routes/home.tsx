@@ -1,24 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronLeft, Feather, PauseCircle, Sparkles } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, Feather, PauseCircle, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { HomeEmptyState } from "@/components/HomeEmptyState";
+import { MindfulnessReflection } from "@/components/MindfulnessReflection";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { TELMAH_ILLUSTRATIONS } from "@/lib/telmah-illustrations";
-import { journeyProgress } from "@/lib/telmah-journey";
+import { type DailyActionItem, getActionGuide, journeyProgress } from "@/lib/telmah-journey";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { useTelmah } from "@/lib/telmah-store";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
     meta: [
-      { title: "خانه | تلماه" },
+      { title: "خانه | تلما" },
       {
         name: "description",
         content: "هدف فعال تو، اقدام‌های کوچک امروز و پیشنهاد آرام مراقبت از روان و جسم.",
       },
-      { property: "og:title", content: "خانه | تلماه" },
+      { property: "og:title", content: "خانه | تلما" },
       { property: "og:description", content: "پیشرفت آرام و روزانه در مسیر یک هدف فعال." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,12 +40,20 @@ function HomePage() {
     togglePauseJourney,
     lightenActiveJourney,
     clearCompletedJourney,
+    mindfulnessNotes,
+    saveMindfulnessNote,
+    deleteMindfulnessNote,
   } = useTelmah();
   const [showLightenFeedback, setShowLightenFeedback] = useState(false);
   const [difficultyNote, setDifficultyNote] = useState("");
+  const [guideAction, setGuideAction] = useState<DailyActionItem | null>(null);
 
   const firstName = user.name.split(" ")[0] ?? user.name;
   const stats = activeJourney ? journeyProgress(activeJourney) : null;
+  const activeGuide =
+    guideAction && activeJourney
+      ? getActionGuide(guideAction, activeJourney.domain, activeJourney.title)
+      : null;
 
   return (
     <AppShell title={`سلام ${firstName} جان`} subtitle={formatJalaliDate()}>
@@ -199,52 +209,71 @@ function HomePage() {
                   (l) => l.actionId === action.id && l.date === today,
                 );
                 return (
-                  <button
-                    key={action.id}
-                    type="button"
-                    disabled={activeJourney.status !== "active"}
-                    aria-pressed={doneToday}
-                    onClick={() => {
-                      toggleJourneyActionToday(action.id);
-                      if (!doneToday) toast.success(`«${action.title}» ثبت شد.`);
-                    }}
-                    className="flex w-full items-start gap-3 py-4 text-right transition-opacity disabled:opacity-50"
-                  >
-                    <span
-                      className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border ${
-                        doneToday
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-sage"
-                      }`}
+                  <div key={action.id} className="flex items-start gap-2 py-4">
+                    <button
+                      type="button"
+                      disabled={activeJourney.status !== "active"}
+                      aria-pressed={doneToday}
+                      onClick={() => {
+                        toggleJourneyActionToday(action.id);
+                        if (!doneToday) toast.success(`«${action.title}» ثبت شد.`);
+                      }}
+                      className="flex min-w-0 flex-1 items-start gap-3 text-right transition-opacity disabled:opacity-50"
                     >
-                      {doneToday && <Check className="size-3.5" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold">{action.title}</span>
-                      <span className="mt-1 block text-xs leading-6 text-muted-foreground">
-                        {action.description}
+                      <span
+                        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border ${
+                          doneToday
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-sage"
+                        }`}
+                      >
+                        {doneToday && <Check className="size-3.5" />}
                       </span>
-                    </span>
-                  </button>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{action.title}</span>
+                        <span className="mt-1 block text-xs leading-6 text-muted-foreground">
+                          {action.description}
+                        </span>
+                      </span>
+                    </button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto shrink-0 px-2 py-1 text-[11px] text-muted-foreground hover:text-primary"
+                      onClick={() => setGuideAction(action)}
+                    >
+                      <BookOpen className="size-3.5" />
+                      راهنمای انجام
+                    </Button>
+                  </div>
                 );
               })}
             </div>
           </section>
 
           <section className="grid gap-3 sm:grid-cols-2">
-            <div className="telmah-card flex items-start gap-3 p-4">
-              <img
-                src={TELMAH_ILLUSTRATIONS[activeJourney.plan.mindfulness.illustration].src}
-                alt={TELMAH_ILLUSTRATIONS[activeJourney.plan.mindfulness.illustration].alt}
-                className="size-14 shrink-0 rounded-2xl object-cover"
-              />
-              <div className="min-w-0 space-y-1">
-                <p className="text-[11px] font-semibold text-primary">خودآگاهی و سلامت روان</p>
-                <h3 className="text-sm font-bold">{activeJourney.plan.mindfulness.title}</h3>
-                <p className="text-xs leading-6 text-muted-foreground">
-                  {activeJourney.plan.mindfulness.description}
-                </p>
+            <div className="telmah-card p-4">
+              <div className="flex items-start gap-3">
+                <img
+                  src={TELMAH_ILLUSTRATIONS[activeJourney.plan.mindfulness.illustration].src}
+                  alt={TELMAH_ILLUSTRATIONS[activeJourney.plan.mindfulness.illustration].alt}
+                  className="size-14 shrink-0 rounded-2xl object-cover"
+                />
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[11px] font-semibold text-primary">خودآگاهی و سلامت روان</p>
+                  <h3 className="text-sm font-bold">{activeJourney.plan.mindfulness.title}</h3>
+                  <p className="text-xs leading-6 text-muted-foreground">
+                    {activeJourney.plan.mindfulness.description}
+                  </p>
+                </div>
               </div>
+              <MindfulnessReflection
+                domain={activeJourney.domain}
+                notes={mindfulnessNotes}
+                onSave={saveMindfulnessNote}
+                onDelete={deleteMindfulnessNote}
+              />
             </div>
 
             <div className="telmah-card flex items-start gap-3 p-4">
@@ -267,6 +296,53 @@ function HomePage() {
               </div>
             </div>
           </section>
+
+          <Dialog open={Boolean(guideAction)} onOpenChange={(o) => !o && setGuideAction(null)}>
+            <DialogContent dir="rtl" className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+              {guideAction && activeGuide && (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={TELMAH_ILLUSTRATIONS[activeGuide.illustration].src}
+                      alt={TELMAH_ILLUSTRATIONS[activeGuide.illustration].alt}
+                      className="size-14 shrink-0 rounded-2xl object-cover"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <DialogTitle className="text-base">{guideAction.title}</DialogTitle>
+                      <DialogDescription className="text-xs">
+                        راهنمای کوتاه و کاربردی برای انجام این اقدام
+                      </DialogDescription>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 text-xs leading-6">
+                    <div>
+                      <p className="font-bold text-foreground">این اقدام چیست؟</p>
+                      <p className="mt-0.5 text-muted-foreground">{activeGuide.what}</p>
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground">چرا انجامش می‌دهیم؟</p>
+                      <p className="mt-0.5 text-muted-foreground">{activeGuide.why}</p>
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground">چطور انجامش بدهم؟</p>
+                      <ol className="mt-1 list-inside list-decimal space-y-1 text-muted-foreground">
+                        {activeGuide.how.map((step, i) => (
+                          <li key={i}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
+                    {activeGuide.example && (
+                      <div className="rounded-xl bg-cream/70 p-3">
+                        <p className="font-bold text-foreground">یک مثال ساده</p>
+                        <p className="mt-0.5 text-muted-foreground">{activeGuide.example}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       )}
     </AppShell>
