@@ -32,7 +32,7 @@ export function MindfulnessReflection({
     if (!draft.trim()) return;
     const ok = onSave(draft, prompt.heading, editingId ?? undefined);
     if (ok) {
-      toast.success(editingId ? "نوشته‌ات به‌روزرسانی شد." : "نوشته‌ات به‌صورت خصوصی ذخیره شد.");
+      toast.success(editingId ? "ویرایش نوشته اعمال شد." : "نوشته‌ات به فضای شخصی این مسیر اضافه شد.");
       setDraft("");
       setEditingId(null);
       setShowNotes(true);

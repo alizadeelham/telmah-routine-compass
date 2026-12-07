@@ -357,8 +357,10 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
   const [cloudStatus, setCloudStatus] = useState<
     "local" | "loading" | "saving" | "saved" | "error"
   >("local");
+  const cloudReadyRef = useRef(false);
   const [guestStorageNoticeOpen, setGuestStorageNoticeOpen] = useState(false);
   const migrationRef = useRef<{
+    guestId: string;
     guestState: TelmahState;
     accountState: TelmahState;
     accountHasData: boolean;
@@ -387,6 +389,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     setStorageError(null);
     setPendingMigration(null);
     migrationRef.current = null;
+    cloudReadyRef.current = false;
 
     if (!authUserId) {
       let guestId = "";
@@ -430,7 +433,17 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     const accountKey = `${ACCOUNT_KEY_PREFIX}${authUserId}`;
     setStorageKey(accountKey);
     setCloudStatus("loading");
-    const guestSnapshot = stateRef.current;
+    let guestSnapshot = stateRef.current;
+    let guestId = "";
+    try {
+      guestId = window.localStorage.getItem(GUEST_ID_KEY) ?? "";
+      const storedGuest = guestId
+        ? parseStoredState(window.localStorage.getItem(`${GUEST_KEY_PREFIX}${guestId}`), currentToday)
+        : null;
+      if (storedGuest) guestSnapshot = storedGuest;
+    } catch {
+      // The in-memory guest snapshot remains available when storage is blocked.
+    }
 
     const loadAccount = async () => {
       const [{ data: row, error }, { data: profile }] = await Promise.all([
@@ -469,15 +482,24 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
           },
         };
       }
-      if (error && !cached) setCloudStatus("error");
-      if (hasPersonalGuestData(guestSnapshot)) {
-        migrationRef.current = { guestState: guestSnapshot, accountState, accountHasData };
+      cloudReadyRef.current = !error;
+      if (error) setCloudStatus("error");
+      let migrationAlreadyResolved = false;
+      try {
+        migrationAlreadyResolved = Boolean(
+          guestId && window.localStorage.getItem(`telma_migration_${authUserId}_${guestId}`),
+        );
+      } catch {
+        // Storage failures must not block account access.
+      }
+      if (!error && hasPersonalGuestData(guestSnapshot) && !migrationAlreadyResolved) {
+        migrationRef.current = { guestId, guestState: guestSnapshot, accountState, accountHasData };
         setPendingMigration({ accountHasData });
         setState(accountState);
         return;
       }
       setState(accountState);
-      setCloudStatus(error && !cached ? "error" : remote ? "saved" : "local");
+      setCloudStatus(error ? "error" : remote ? "saved" : "local");
       setHydrated(true);
     };
 
@@ -517,7 +539,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     } catch {
       setStorageError("ذخیره روی این مرورگر انجام نشد؛ فضای ذخیره‌سازی و تنظیمات مرورگر را بررسی کن.");
     }
-    if (!authUserId) return;
+    if (!authUserId || !cloudReadyRef.current) return;
 
     const timer = window.setTimeout(() => {
       setCloudStatus("saving");
@@ -557,6 +579,13 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     const pending = migrationRef.current;
     if (!pending || !authUserId) return true;
     if (!transferGuestData) {
+      try {
+        if (pending.guestId) {
+          window.localStorage.setItem(`telma_migration_${authUserId}_${pending.guestId}`, "resolved");
+        }
+      } catch {
+        // A blocked decision marker only means the offer may appear again later.
+      }
       setState(pending.accountState);
       migrationRef.current = null;
       setPendingMigration(null);
@@ -574,6 +603,14 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
       setCloudStatus("error");
       return false;
     }
+    try {
+      if (pending.guestId) {
+        window.localStorage.setItem(`telma_migration_${authUserId}_${pending.guestId}`, "resolved");
+      }
+    } catch {
+      // The transfer itself has already succeeded.
+    }
+    cloudReadyRef.current = true;
     setState(pending.guestState);
     migrationRef.current = null;
     setPendingMigration(null);

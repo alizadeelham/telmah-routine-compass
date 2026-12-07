@@ -1,5 +1,5 @@
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelmahProvider, useTelmah } from "@/lib/telmah-store";
 
 let current: ReturnType<typeof useTelmah> | null = null;
@@ -21,6 +21,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   current = null;
 });
 
@@ -254,6 +255,18 @@ describe("Consent and persistence", () => {
     expect(state().posts).toHaveLength(legacy.posts.length);
     expect(state().activities.length).toBeGreaterThan(0);
     expect(state().milestones.find((m) => m.id === "m-1")?.goalId).toBe("g-1");
+  });
+  it("reports blocked browser storage instead of pretending the journey was saved", () => {
+    cleanup();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage blocked", "SecurityError");
+    });
+    render(
+      <TelmahProvider>
+        <Probe />
+      </TelmahProvider>,
+    );
+    expect(state().storageError).toContain("ذخیره");
   });
   it("shows the guest storage explanation once after the first confirmed goal", () => {
     const plan = state().activeJourney?.plan;

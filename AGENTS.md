@@ -43,3 +43,4 @@ use the editor.
 - Keep report rings and period selectors in ProgressReports and reuse activity-progress calculations; presentation changes must not alter historical data or report rules.
 - Keep single-goal guided planning, daily micro-actions, mindfulness/lifestyle suggestions, and progress calculation in src/lib/telmah-journey.ts so a real AI service can replace mock plan generation later without changing UI or storage.
 - Keep My Path's empty view and opt-in planner in the progress route; opening or cancelling the planner must not change saved journeys.
+- Keep authentication optional: guest and account data use separate browser storage keys, cloud writes wait for a successful account read, and guest-to-account replacement requires explicit confirmation.

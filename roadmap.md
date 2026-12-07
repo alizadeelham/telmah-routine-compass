@@ -17,9 +17,9 @@
 - [x] Complete confirmed goal/habit removal and own-post editing without losing historical records.
 - [x] Verify mock consent, data-driven insights, preserved routes and mobile/desktop flows.
 ## Optional accounts, guest continuity and in-app notifications
-- [ ] Preserve full guest access, isolated local persistence and honest storage-failure messaging.
-- [ ] Add optional working sign-in/account creation and confirmed guest-to-account migration without overwrites.
-- [ ] Add a private editable account profile for display name, bio, avatar and preferences.
-- [ ] Show the one-time first-goal guest storage explanation with dismiss and optional account actions.
-- [ ] Add a minimal responsive notification center with useful events, read state, empty state and no push/reminders.
-- [ ] Test guest, authentication, migration and notification flows; preserve existing visual identity and routes.
+- [x] Preserve full guest access, isolated local persistence and honest storage-failure messaging.
+- [x] Add optional working sign-in/account creation and confirmed guest-to-account migration without overwrites.
+- [x] Add a private editable account profile for display name, bio, avatar and preferences.
+- [x] Show the one-time first-goal guest storage explanation with dismiss and optional account actions.
+- [x] Add a minimal responsive notification center with useful events, read state, empty state and no push/reminders.
+- [x] Test guest, authentication, migration and notification flows; preserve existing visual identity and routes.
