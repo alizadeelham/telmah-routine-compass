@@ -8,6 +8,13 @@
       "when": 1796624025713,
       "tag": "0000_create_private_profiles_and_account_journey_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796624762602,
+      "tag": "0001_secure_private_profile_avatars",
+      "breakpoints": true
     }
   ]
 }

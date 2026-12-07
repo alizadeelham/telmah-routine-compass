@@ -23,3 +23,4 @@
 - [x] Show the one-time first-goal guest storage explanation with dismiss and optional account actions.
 - [x] Add a minimal responsive notification center with useful events, read state, empty state and no push/reminders.
 - [x] Test guest, authentication, migration and notification flows; preserve existing visual identity and routes.
+- [x] Add optional display name and profile photo selection, preview, removal and persistence; keep account photos private and guest photos browser-local, and verify both flows.

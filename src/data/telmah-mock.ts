@@ -9,6 +9,8 @@ export interface UserProfile {
   bio: string;
   avatarInitials: string;
   avatarUrl?: string;
+  /** Private storage object path for account avatars; avatarUrl is only for display. */
+  avatarPath?: string;
   interests: InterestId[];
   onboarded: boolean;
   privacy: {

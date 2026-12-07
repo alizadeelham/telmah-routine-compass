@@ -49,6 +49,7 @@ import {
   prependUniqueNotification,
   type TelmaNotification,
 } from "@/lib/telmah-notifications";
+import { avatarBlobToDataUrl, prepareProfileAvatar } from "@/lib/profile-image";
 
 const LEGACY_STORAGE_KEY = "telmah_mvp_state_v1";
 const GUEST_ID_KEY = "telma_active_guest_id";
@@ -227,7 +228,12 @@ interface TelmahContextValue extends TelmahState {
   toggleChallengeJoin: (challengeId: string) => void;
   checkInChallenge: (challengeId: string) => void;
   updatePrivacy: (key: keyof UserProfile["privacy"], value: boolean) => void;
-  updateProfileBio: (name: string, bio: string) => void;
+  updateProfile: (
+    name: string,
+    bio: string,
+    photo?: File | null,
+    removePhoto?: boolean,
+  ) => Promise<boolean>;
   startJourney: (answers: GoalDiscoveryAnswers, plan: JourneyPlan) => boolean;
   editActiveJourney: (title: string, timeframe: string, whyImportant: string) => void;
   toggleJourneyActionToday: (actionId: string) => void;
@@ -464,14 +470,27 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
       let accountState = remote ?? cached ?? emptyAccountState(currentToday);
       if (profile) {
         const preferences = (profile.preferences ?? {}) as Record<string, unknown>;
+        let avatarUrl: string | undefined;
+        if (profile.avatar_url) {
+          if (/^(https?:|data:|blob:)/.test(profile.avatar_url)) {
+            avatarUrl = profile.avatar_url;
+          } else {
+            const { data: signedAvatar } = await supabase.storage
+              .from("profile-avatars")
+              .createSignedUrl(profile.avatar_url, 60 * 60 * 24 * 7);
+            if (cancelled) return;
+            avatarUrl = signedAvatar?.signedUrl;
+          }
+        }
         accountState = {
           ...accountState,
           user: {
             ...accountState.user,
-            name: profile.display_name || accountState.user.name,
+            name: profile.display_name,
             bio: profile.bio,
-            avatarInitials: makeInitials(profile.display_name || accountState.user.name),
-            ...(profile.avatar_url ? { avatarUrl: profile.avatar_url } : {}),
+            avatarInitials: makeInitials(profile.display_name),
+            ...(avatarUrl ? { avatarUrl } : {}),
+            ...(profile.avatar_url ? { avatarPath: profile.avatar_url } : {}),
             interests: Array.isArray(preferences["interests"])
               ? (preferences["interests"] as TelmahState["user"]["interests"])
               : accountState.user.interests,
@@ -558,7 +577,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         supabase.from("profiles").update({
           display_name: state.user.name,
           bio: state.user.bio,
-          avatar_url: state.user.avatarUrl ?? null,
+          avatar_url: state.user.avatarPath ?? null,
           preferences: preferences as NonNullable<Json>,
           updated_at: new Date().toISOString(),
         }).eq("id", authUserId),
@@ -1115,18 +1134,76 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const updateProfileBio = (name: string, bio: string) => {
-    const cleanName = name.trim() || state.user.name;
-    setState((prev) => ({
-      ...prev,
-      isDemo: false,
-      user: {
-        ...prev.user,
-        name: cleanName,
-        avatarInitials: makeInitials(cleanName),
-        bio: bio.trim(),
-      },
-    }));
+  const updateProfile: TelmahContextValue["updateProfile"] = async (
+    name,
+    bio,
+    photo = null,
+    removePhoto = false,
+  ) => {
+    const previousAvatarPath = stateRef.current.user.avatarPath;
+    let nextAvatarUrl = stateRef.current.user.avatarUrl;
+    let nextAvatarPath = previousAvatarPath;
+
+    if (removePhoto) {
+      nextAvatarUrl = undefined;
+      nextAvatarPath = undefined;
+    }
+
+    try {
+      if (photo) {
+        const prepared = await prepareProfileAvatar(photo);
+        if (authUserId) {
+          const extension = prepared.type === "image/png" ? "png" : prepared.type === "image/jpeg" ? "jpg" : "webp";
+          const path = `${authUserId}/${crypto.randomUUID()}.${extension}`;
+          const { error: uploadError } = await supabase.storage
+            .from("profile-avatars")
+            .upload(path, prepared, { contentType: prepared.type });
+          if (uploadError) return false;
+
+          const { data: signedAvatar, error: signedUrlError } = await supabase.storage
+            .from("profile-avatars")
+            .createSignedUrl(path, 60 * 60 * 24 * 7);
+          if (signedUrlError || !signedAvatar?.signedUrl) {
+            await supabase.storage.from("profile-avatars").remove([path]);
+            return false;
+          }
+          nextAvatarUrl = signedAvatar.signedUrl;
+          nextAvatarPath = path;
+        } else {
+          nextAvatarUrl = await avatarBlobToDataUrl(prepared);
+          nextAvatarPath = undefined;
+        }
+      }
+    } catch {
+      return false;
+    }
+
+    const cleanName = name.trim();
+    setState((prev) => {
+      const { avatarUrl: _avatarUrl, avatarPath: _avatarPath, ...userWithoutAvatar } = prev.user;
+      return {
+        ...prev,
+        isDemo: false,
+        user: {
+          ...userWithoutAvatar,
+          name: cleanName,
+          avatarInitials: makeInitials(cleanName),
+          bio: bio.trim(),
+          ...(nextAvatarUrl ? { avatarUrl: nextAvatarUrl } : {}),
+          ...(nextAvatarPath ? { avatarPath: nextAvatarPath } : {}),
+        },
+      };
+    });
+
+    if (
+      authUserId &&
+      previousAvatarPath &&
+      previousAvatarPath !== nextAvatarPath &&
+      !/^(https?:|data:|blob:)/.test(previousAvatarPath)
+    ) {
+      void supabase.storage.from("profile-avatars").remove([previousAvatarPath]);
+    }
+    return true;
   };
 
   const acceptGoalSuggestion: TelmahContextValue["acceptGoalSuggestion"] = (payload) => {
@@ -1495,7 +1572,7 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         toggleChallengeJoin,
         checkInChallenge,
         updatePrivacy,
-        updateProfileBio,
+        updateProfile,
         startJourney,
         editActiveJourney,
         toggleJourneyActionToday,

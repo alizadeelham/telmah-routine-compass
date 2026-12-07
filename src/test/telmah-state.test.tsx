@@ -26,6 +26,17 @@ afterEach(() => {
 });
 
 describe("Consent and persistence", () => {
+  it("allows an optional blank display name without changing the saved journey", async () => {
+    const beforeJourney = state().activeJourney;
+    await act(async () => {
+      expect(await state().updateProfile("", "معرفی اختیاری")).toBe(true);
+    });
+    expect(state().user.name).toBe("");
+    expect(state().user.avatarInitials).toBe("تل");
+    expect(state().user.bio).toBe("معرفی اختیاری");
+    expect(state().activeJourney).toEqual(beforeJourney);
+  });
+
   it("only confirmed suggestion acceptance creates a private goal and its linked scheduled habit", () => {
     const beforeGoals = state().goals.length;
     const beforeHabits = state().habits.length;

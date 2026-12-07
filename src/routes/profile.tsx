@@ -1,13 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Cloud, HardDrive, LogOut, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { Camera, Cloud, HardDrive, LoaderCircle, LogOut, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useTelmah } from "@/lib/telmah-store";
 import { useTelmahAuth } from "@/lib/telmah-auth";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  PROFILE_PHOTO_ACCEPT,
+  PROFILE_PHOTO_MAX_BYTES,
+  validateProfilePhoto,
+} from "@/lib/profile-image";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -15,10 +20,10 @@ export const Route = createFileRoute("/profile")({
       { title: "پروفایل من | تلما" },
       {
         name: "description",
-        content: "اطلاعات پروفایل، حوزه‌های مورد علاقه، دستاوردها و تنظیمات حریم خصوصی در تلما.",
+        content: "انتخاب نام دلخواه و عکس پروفایل و مدیریت حریم خصوصی در تلما.",
       },
       { property: "og:title", content: "پروفایل من | تلما" },
-      { property: "og:description", content: "مدیریت پروفایل و حریم خصوصی در تلما." },
+      { property: "og:description", content: "مدیریت نام دلخواه، عکس پروفایل و حریم خصوصی در تلما." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -30,16 +35,75 @@ function ProfilePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user: accountUser } = useTelmahAuth();
-  const { user, updateProfileBio, cloudStatus, storageError } = useTelmah();
+  const { user, updateProfile, cloudStatus, storageError } = useTelmah();
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [nameDraft, setNameDraft] = useState(user.name);
   const [bioDraft, setBioDraft] = useState(user.bio);
+  const [photoDraft, setPhotoDraft] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateProfileBio(nameDraft, bioDraft);
+  useEffect(() => {
+    if (!photoDraft) {
+      setPhotoPreview(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(photoDraft);
+    setPhotoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [photoDraft]);
+
+  const toggleEditing = () => {
+    if (editing) {
+      setEditing(false);
+      setPhotoDraft(null);
+      setRemovePhoto(false);
+      return;
+    }
+    setNameDraft(user.name);
+    setBioDraft(user.bio);
+    setPhotoDraft(null);
+    setRemovePhoto(false);
+    setEditing(true);
+  };
+
+  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const validationError = validateProfilePhoto(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+    setPhotoDraft(file);
+    setRemovePhoto(false);
+  };
+
+  const handleSave = async (event: FormEvent) => {
+    event.preventDefault();
+    if (photoDraft) {
+      const validationError = validateProfilePhoto(photoDraft);
+      if (validationError) {
+        toast.error(validationError);
+        return;
+      }
+    }
+
+    setSaving(true);
+    const saved = await updateProfile(nameDraft, bioDraft, photoDraft, removePhoto);
+    setSaving(false);
+    if (!saved) {
+      toast.error("ذخیره عکس انجام نشد؛ اتصال را بررسی کن یا عکس دیگری انتخاب کن.");
+      return;
+    }
+
     setEditing(false);
-    toast.success("تغییرات پروفایل اعمال شد.");
+    setPhotoDraft(null);
+    setRemovePhoto(false);
+    toast.success("تغییرات پروفایل ذخیره شد.");
   };
 
   const handleSignOut = async () => {
@@ -57,6 +121,9 @@ function ProfilePage() {
     error: "ذخیره ابری انجام نشد؛ پس از برقراری اتصال، صفحه را دوباره بارگذاری کن",
   }[cloudStatus];
 
+  const displayedAvatar = photoPreview ?? (!removePhoto ? user.avatarUrl : undefined);
+  const hasRemovablePhoto = Boolean(displayedAvatar);
+
   return (
     <AppShell
       title="پروفایل من"
@@ -71,47 +138,122 @@ function ProfilePage() {
       }
     >
       <div className="mx-auto max-w-2xl space-y-6">
-        <section className="telmah-card p-6">
+        <section className="telmah-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-3xl bg-sage-light text-lg font-bold text-foreground">
-                {user.avatarUrl ? <img src={user.avatarUrl} alt="تصویر پروفایل" className="size-full object-cover" /> : user.avatarInitials}
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-sage-light text-lg font-bold text-foreground">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt="تصویر پروفایل" className="size-full object-cover" />
+                ) : user.name ? (
+                  user.avatarInitials
+                ) : (
+                  <UserRound className="size-7 text-primary" aria-hidden="true" />
+                )}
               </div>
               <div>
-                <h2 className="text-lg font-bold">{user.name}</h2>
-                <p className="mt-1 max-w-md text-xs leading-6 text-muted-foreground">{user.bio}</p>
+                <h2 className="text-lg font-bold">{user.name || "همراه تلما"}</h2>
+                <p className="mt-1 max-w-md text-xs leading-6 text-muted-foreground">
+                  {user.bio || "نام و معرفی هر دو اختیاری‌اند؛ فقط آنچه دوست داری بنویس."}
+                </p>
               </div>
             </div>
             <Button
               variant="ghost"
               type="button"
-              onClick={() => setEditing((v) => !v)}
+              onClick={toggleEditing}
               className="rounded-xl border border-border bg-cream px-4 py-2 text-xs font-semibold"
             >
-              {editing ? "بستن ویرایش" : "ویرایش معرفی"}
+              {editing ? "انصراف" : "ویرایش پروفایل"}
             </Button>
           </div>
 
           {editing && (
-            <form onSubmit={handleSave} className="mt-5 space-y-3 border-t border-border pt-4">
-              <input
-                type="text"
-                value={nameDraft}
-                onChange={(e) => setNameDraft(e.target.value)}
-                className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary"
-              />
-              <textarea
-                rows={2}
-                value={bioDraft}
-                onChange={(e) => setBioDraft(e.target.value)}
-                className="w-full resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary"
-              />
+            <form onSubmit={handleSave} className="mt-5 space-y-5 border-t border-border pt-5">
+              <div className="flex flex-col items-center gap-4 rounded-2xl bg-cream/60 p-4 text-center sm:flex-row sm:text-right">
+                <div className="relative shrink-0">
+                  <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-sage-light text-xl font-bold">
+                    {displayedAvatar ? (
+                      <img src={displayedAvatar} alt="پیش‌نمایش عکس پروفایل" className="size-full object-cover" />
+                    ) : (
+                      <UserRound className="size-9 text-primary" aria-hidden="true" />
+                    )}
+                  </div>
+                  <span className="absolute bottom-0 left-0 flex size-8 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
+                    <Camera className="size-4" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-bold">عکس پروفایل</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    اختیاری · JPG، PNG یا WebP · حداکثر {PROFILE_PHOTO_MAX_BYTES / 1024 / 1024} مگابایت
+                  </p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={PROFILE_PHOTO_ACCEPT}
+                      onChange={handlePhotoChange}
+                      className="sr-only"
+                      aria-label="انتخاب عکس پروفایل"
+                    />
+                    <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={saving}>
+                      <Camera className="size-4" />
+                      {displayedAvatar ? "تغییر عکس" : "انتخاب عکس"}
+                    </Button>
+                    {hasRemovablePhoto && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground"
+                        disabled={saving}
+                        onClick={() => {
+                          setPhotoDraft(null);
+                          setRemovePhoto(true);
+                        }}
+                      >
+                        <Trash2 className="size-4" /> حذف عکس
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="profile-name" className="text-xs font-semibold">نام دلخواه <span className="font-normal text-muted-foreground">(اختیاری)</span></label>
+                <input
+                  id="profile-name"
+                  type="text"
+                  value={nameDraft}
+                  maxLength={60}
+                  placeholder="نامی که دوست داری با آن صدایت کنیم"
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground/70 focus:border-primary"
+                />
+                <p className="text-[11px] leading-5 text-muted-foreground">اگر دوست نداری نامی نمایش داده شود، این بخش را خالی بگذار.</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="profile-bio" className="text-xs font-semibold">معرفی کوتاه <span className="font-normal text-muted-foreground">(اختیاری)</span></label>
+                <textarea
+                  id="profile-bio"
+                  rows={3}
+                  value={bioDraft}
+                  maxLength={240}
+                  placeholder="اگر دوست داری، چند کلمه درباره مسیرت بنویس"
+                  onChange={(event) => setBioDraft(event.target.value)}
+                  className="w-full resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground/70 focus:border-primary"
+                />
+              </div>
+
               <Button
                 variant="ghost"
                 type="submit"
+                disabled={saving}
                 className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
               >
-                ذخیره تغییرات
+                {saving && <LoaderCircle className="size-4 animate-spin" />}
+                {saving ? "در حال ذخیره…" : "ذخیره تغییرات"}
               </Button>
             </form>
           )}
@@ -127,7 +269,7 @@ function ProfilePage() {
               <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
                 {accountUser
                   ? `${accountUser.email ?? "حساب شخصی تو"} · ${cloudLabel}`
-                  : "اطلاعات مسیر و یادداشت‌ها فقط روی همین دستگاه و مرورگر ذخیره می‌شوند و پشتیبان ابری ندارند."}
+                  : "اطلاعات مسیر، یادداشت‌ها و عکس پروفایل فقط روی همین دستگاه و مرورگر ذخیره می‌شوند و پشتیبان ابری ندارند."}
               </p>
               {storageError && <p role="alert" className="mt-2 text-xs leading-6 text-destructive">{storageError}</p>}
               <div className="mt-3">
@@ -149,7 +291,7 @@ function ProfilePage() {
             <h3 className="text-sm font-bold">حریم خصوصی در این نسخه</h3>
           </div>
           <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-            هدف، اقدامات روزانه و یادداشت‌های تو خصوصی هستند و هیچ بخش عمومی یا اشتراک‌گذاری اجتماعی فعال نیست.
+            هدف، اقدامات روزانه، یادداشت‌ها و عکس پروفایل تو خصوصی هستند و هیچ بخش عمومی یا اشتراک‌گذاری اجتماعی فعال نیست.
             {accountUser ? " فقط از طریق حساب شخصی خودت به آن‌ها دسترسی داری." : " با پاک‌کردن داده مرورگر ممکن است حذف شوند."}
           </p>
         </section>

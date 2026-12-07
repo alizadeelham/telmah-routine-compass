@@ -28,7 +28,7 @@ export function AppShell({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user: accountUser } = useTelmahAuth();
-  const { storageError } = useTelmah();
+  const { storageError, user } = useTelmah();
 
   useEffect(() => {
     if (storageError) toast.error(storageError);
@@ -115,7 +115,11 @@ export function AppShell({
                 title={accountUser ? "پروفایل و حساب کاربری" : "پروفایل مهمان"}
               >
                 <Link to="/profile" aria-label={accountUser ? "پروفایل و حساب کاربری" : "پروفایل مهمان"}>
-                  <User />
+                  {user.avatarUrl ? (
+                    <img src={user.avatarUrl} alt="" className="size-5 rounded-full object-cover" />
+                  ) : (
+                    <User />
+                  )}
                 </Link>
               </Button>
             </div>
