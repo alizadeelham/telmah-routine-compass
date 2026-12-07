@@ -80,6 +80,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "color-scheme", content: "only light" },
+      { name: "theme-color", content: "#FAF9F4" },
       { title: "تلما | رشد شخصی و عادت‌های کوچک" },
       { name: "description", content: "رشد خودت رو ببین، از نتیجه تلاش‌هات انگیزه بگیر و اگر خواستی، الهام‌بخش دیگران باش." },
       { name: "author", content: "تلما" },

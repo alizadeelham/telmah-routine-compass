@@ -80,25 +80,26 @@ export function AppShell({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-10">
-          <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-4 py-3.5 backdrop-blur-md md:px-8 md:py-5">
-            <div className="flex items-center gap-3 min-w-0">
-              <Link to="/home" className="md:hidden shrink-0">
-                <img
-                  src={telmahLogo.url}
-                  alt="لوگوی تلما"
-                  className="h-9 w-9 rounded-xl object-cover"
-                />
-              </Link>
-              <div className="min-w-0">
-                {title && <h1 className="text-lg font-bold md:text-xl">{title}</h1>}
-                {subtitle && (
-                  <p className="text-xs leading-6 text-muted-foreground md:text-sm">{subtitle}</p>
-                )}
+          <header className="sticky top-0 z-20 border-b border-border/70 bg-background/90 px-4 py-3.5 backdrop-blur-md md:px-8 md:py-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Link to="/home" className="shrink-0 md:hidden">
+                  <img
+                    src={telmahLogo.url}
+                    alt="لوگوی تلما"
+                    className="h-9 w-9 rounded-xl object-cover"
+                  />
+                </Link>
+                <div className="min-w-0">
+                  {title && <h1 className="whitespace-nowrap text-lg font-bold md:text-xl">{title}</h1>}
+                  {subtitle && (
+                    <p className="truncate text-xs leading-6 text-muted-foreground md:text-sm">{subtitle}</p>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {action && <div>{action}</div>}
-              <NotificationCenter />
+              <div className="flex shrink-0 items-center gap-1.5">
+                {action && <div className="hidden md:block">{action}</div>}
+                <NotificationCenter />
               {!accountUser && (
                 <Button asChild variant="ghost" size="sm" className="h-9 rounded-full px-2.5 text-xs">
                   <Link to="/auth" aria-label="ورود یا ایجاد حساب">
@@ -121,8 +122,10 @@ export function AppShell({
                     <User />
                   )}
                 </Link>
-              </Button>
+                </Button>
+              </div>
             </div>
+            {action && <div className="mt-3 flex justify-end md:hidden">{action}</div>}
           </header>
 
           <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5 md:px-8 md:py-7">

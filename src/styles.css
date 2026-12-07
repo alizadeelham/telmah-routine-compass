@@ -80,6 +80,7 @@
 }
 
 :root {
+  color-scheme: only light;
   --radius: 1rem;
   --background: oklch(0.981502 0.006687 97.3503);
   --foreground: oklch(0.342748 0.014915 153.115);
