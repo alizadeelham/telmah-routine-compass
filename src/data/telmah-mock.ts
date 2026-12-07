@@ -8,6 +8,7 @@ export interface UserProfile {
   name: string;
   bio: string;
   avatarInitials: string;
+  avatarUrl?: string;
   interests: InterestId[];
   onboarded: boolean;
   privacy: {

@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { Json } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/supabase/client";
+import { useTelmahAuth } from "@/lib/telmah-auth";
 import {
   INITIAL_CHALLENGES,
   INITIAL_GOALS,
@@ -34,15 +37,25 @@ import {
 import {
   lightenJourneyPlan,
   stepUpJourneyPlan,
+  journeyProgress,
   type ActiveJourney,
   type GoalDiscoveryAnswers,
   type JourneyPlan,
   type MindfulnessReflectionNote,
 } from "@/lib/telmah-journey";
+import {
+  crossedProgressThresholds,
+  makeNotification,
+  prependUniqueNotification,
+  type TelmaNotification,
+} from "@/lib/telmah-notifications";
 
-const STORAGE_KEY = "telmah_mvp_state_v1";
+const LEGACY_STORAGE_KEY = "telmah_mvp_state_v1";
+const GUEST_ID_KEY = "telma_active_guest_id";
+const GUEST_KEY_PREFIX = "telma_guest_v2_";
+const ACCOUNT_KEY_PREFIX = "telma_account_v2_";
 
-interface TelmahState {
+export interface TelmahState {
   user: UserProfile;
   habits: Habit[];
   goals: Goal[];
@@ -63,6 +76,8 @@ interface TelmahState {
   activeJourney: ActiveJourney | null;
   completedJourneys: ActiveJourney[];
   mindfulnessNotes: MindfulnessReflectionNote[];
+  notifications: TelmaNotification[];
+  guestStorageNoticeSeen: boolean;
 }
 
 export interface ShareSuggestion {
@@ -150,6 +165,8 @@ const DEFAULT_STATE: TelmahState = {
   activeJourney: createSampleJourney(todayKey()),
   completedJourneys: [],
   mindfulnessNotes: [],
+  notifications: [],
+  guestStorageNoticeSeen: false,
 };
 
 interface TelmahContextValue extends TelmahState {
@@ -222,6 +239,14 @@ interface TelmahContextValue extends TelmahState {
   deleteActiveJourney: () => void;
   saveMindfulnessNote: (text: string, promptTitle: string, noteId?: string) => boolean;
   deleteMindfulnessNote: (noteId: string) => void;
+  guestStorageNoticeOpen: boolean;
+  dismissGuestStorageNotice: () => void;
+  storageError: string | null;
+  cloudStatus: "local" | "loading" | "saving" | "saved" | "error";
+  pendingMigration: { accountHasData: boolean } | null;
+  resolveMigration: (transferGuestData: boolean) => Promise<boolean>;
+  markNotificationRead: (notificationId: string) => void;
+  markAllNotificationsRead: () => void;
 }
 
 const TelmahContext = createContext<TelmahContextValue | null>(null);
@@ -245,9 +270,102 @@ function persianDayLabel(key: string): string {
   }
 }
 
+function normalizeState(parsed: Partial<TelmahState>, today: string): TelmahState {
+  const habits = parsed.habits ?? DEFAULT_STATE.habits;
+  const activities = parsed.activities ?? seedLegacyActivities(habits, today);
+  return {
+    user: parsed.user ?? DEFAULT_STATE.user,
+    habits: syncHabits(habits, activities, today),
+    goals: parsed.goals ?? DEFAULT_STATE.goals,
+    milestones: (parsed.milestones ?? DEFAULT_STATE.milestones).map((m) => ({
+      ...DEFAULT_STATE.milestones.find((initial) => initial.id === m.id),
+      ...m,
+    })),
+    groups: parsed.groups ?? DEFAULT_STATE.groups,
+    challenges: parsed.challenges ?? DEFAULT_STATE.challenges,
+    posts: parsed.posts ?? DEFAULT_STATE.posts,
+    library: DEFAULT_STATE.library,
+    activities,
+    savedPostIds: parsed.savedPostIds ?? [],
+    hiddenPostIds: parsed.hiddenPostIds ?? [],
+    reportedPostIds: parsed.reportedPostIds ?? [],
+    blockedAuthors: parsed.blockedAuthors ?? [],
+    successCount: parsed.successCount ?? 0,
+    lastActiveDay: parsed.lastActiveDay ?? today,
+    reportReasons: parsed.reportReasons ?? {},
+    isDemo: parsed.isDemo ?? false,
+    activeJourney:
+      parsed.activeJourney !== undefined ? parsed.activeJourney : DEFAULT_STATE.activeJourney,
+    completedJourneys: parsed.completedJourneys ?? [],
+    mindfulnessNotes: parsed.mindfulnessNotes ?? [],
+    notifications: parsed.notifications ?? [],
+    guestStorageNoticeSeen: parsed.guestStorageNoticeSeen ?? false,
+  };
+}
+
+function emptyAccountState(today: string): TelmahState {
+  return normalizeState(
+    {
+      ...DEFAULT_STATE,
+      isDemo: false,
+      activeJourney: null,
+      completedJourneys: [],
+      habits: [],
+      goals: [],
+      milestones: [],
+      activities: [],
+      mindfulnessNotes: [],
+      notifications: [],
+      guestStorageNoticeSeen: true,
+      user: { ...DEFAULT_STATE.user, name: "همراه", avatarInitials: "هم", bio: "" },
+    },
+    today,
+  );
+}
+
+function parseStoredState(raw: string | null, today: string): TelmahState | null {
+  if (!raw) return null;
+  try {
+    return normalizeState(JSON.parse(raw) as Partial<TelmahState>, today);
+  } catch {
+    return null;
+  }
+}
+
+function hasPersonalGuestData(state: TelmahState): boolean {
+  return (
+    !state.isDemo &&
+    Boolean(
+      state.activeJourney ||
+        state.completedJourneys.length ||
+        state.mindfulnessNotes.length ||
+        state.activities.length ||
+        state.goals.some((goal) => !goal.deletedOn),
+    )
+  );
+}
+
 export function TelmahProvider({ children }: { children: ReactNode }) {
+  const { user: authUser, ready: authReady } = useTelmahAuth();
+  const authUserId = authUser?.id ?? null;
   const [state, setState] = useState<TelmahState>(DEFAULT_STATE);
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const [hydrated, setHydrated] = useState(false);
+  const [storageKey, setStorageKey] = useState<string | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<
+    "local" | "loading" | "saving" | "saved" | "error"
+  >("local");
+  const [guestStorageNoticeOpen, setGuestStorageNoticeOpen] = useState(false);
+  const migrationRef = useRef<{
+    guestState: TelmahState;
+    accountState: TelmahState;
+    accountHasData: boolean;
+  } | null>(null);
+  const [pendingMigration, setPendingMigration] = useState<{ accountHasData: boolean } | null>(
+    null,
+  );
   const [shareSuggestion, setShareSuggestion] = useState<ShareSuggestion | null>(null);
   const [today, setToday] = useState(todayKey);
 
@@ -262,57 +380,119 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<TelmahState>;
-        const habits = parsed.habits ?? DEFAULT_STATE.habits;
-        const activities = parsed.activities ?? seedLegacyActivities(habits, today);
-        setState({
-          user: parsed.user ?? DEFAULT_STATE.user,
-          habits: syncHabits(habits, activities, today),
-          goals: parsed.goals ?? DEFAULT_STATE.goals,
-          milestones: (parsed.milestones ?? DEFAULT_STATE.milestones).map((m) => ({
-            ...DEFAULT_STATE.milestones.find((initial) => initial.id === m.id),
-            ...m,
-          })),
-          groups: parsed.groups ?? DEFAULT_STATE.groups,
-          challenges: parsed.challenges ?? DEFAULT_STATE.challenges,
-          posts: parsed.posts ?? DEFAULT_STATE.posts,
-          library: DEFAULT_STATE.library,
-          activities,
-          savedPostIds: parsed.savedPostIds ?? [],
-          hiddenPostIds: parsed.hiddenPostIds ?? [],
-          reportedPostIds: parsed.reportedPostIds ?? [],
-          blockedAuthors: parsed.blockedAuthors ?? [],
-          successCount: parsed.successCount ?? 0,
-          lastActiveDay: parsed.lastActiveDay ?? today,
-          reportReasons: parsed.reportReasons ?? {},
-          isDemo: parsed.isDemo ?? false,
-          activeJourney:
-            parsed.activeJourney !== undefined
-              ? parsed.activeJourney
-              : DEFAULT_STATE.activeJourney,
-          completedJourneys: parsed.completedJourneys ?? [],
-          mindfulnessNotes: parsed.mindfulnessNotes ?? [],
-        });
-      } else {
-        setState((prev) => {
-          const activities = seedLegacyActivities(prev.habits, today);
-          return {
-            ...prev,
-            activities,
-            lastActiveDay: today,
-            habits: syncHabits(prev.habits, activities, today),
-          };
-        });
+    if (!authReady) return;
+    let cancelled = false;
+    const currentToday = todayKey();
+    setHydrated(false);
+    setStorageError(null);
+    setPendingMigration(null);
+    migrationRef.current = null;
+
+    if (!authUserId) {
+      let guestId = "";
+      try {
+        guestId = window.localStorage.getItem(GUEST_ID_KEY) ?? crypto.randomUUID();
+        window.localStorage.setItem(GUEST_ID_KEY, guestId);
+      } catch {
+        guestId = guestId || crypto.randomUUID();
+        setStorageError("مرورگر اجازه ذخیره اطلاعات را نداد؛ این مسیر ممکن است بعد از بستن صفحه باقی نماند.");
       }
-    } catch {
-      // Keep default state on parse errors
-    } finally {
+      const key = `${GUEST_KEY_PREFIX}${guestId}`;
+      setStorageKey(key);
+      try {
+        const existing = window.localStorage.getItem(key);
+        const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+        const raw = existing ?? legacy;
+        if (!existing && legacy) window.localStorage.setItem(key, legacy);
+        const restored = parseStoredState(raw, currentToday);
+        setState(
+          restored ??
+            normalizeState(
+              {
+                ...DEFAULT_STATE,
+                activities: seedLegacyActivities(DEFAULT_STATE.habits, currentToday),
+                lastActiveDay: currentToday,
+              },
+              currentToday,
+            ),
+        );
+      } catch {
+        setState(normalizeState(DEFAULT_STATE, currentToday));
+        setStorageError("اطلاعات این مرورگر خوانده نشد؛ می‌توانی ادامه بدهی اما ذخیره‌سازی را بررسی کن.");
+      }
+      setCloudStatus("local");
       setHydrated(true);
+      return () => {
+        cancelled = true;
+      };
     }
-  }, []);
+
+    const accountKey = `${ACCOUNT_KEY_PREFIX}${authUserId}`;
+    setStorageKey(accountKey);
+    setCloudStatus("loading");
+    const guestSnapshot = stateRef.current;
+
+    const loadAccount = async () => {
+      const [{ data: row, error }, { data: profile }] = await Promise.all([
+        supabase.from("user_journey_data").select("data").eq("user_id", authUserId).maybeSingle(),
+        supabase.from("profiles").select("display_name,bio,avatar_url,preferences").eq("id", authUserId).maybeSingle(),
+      ]);
+      if (cancelled) return;
+      let cached: TelmahState | null = null;
+      try {
+        cached = parseStoredState(window.localStorage.getItem(accountKey), currentToday);
+      } catch {
+        setStorageError("ذخیره محلی حساب در این مرورگر در دسترس نیست.");
+      }
+      const remote = row?.data
+        ? normalizeState(row.data as Partial<TelmahState>, currentToday)
+        : null;
+      const accountHasData = Boolean(remote && hasPersonalGuestData(remote));
+      let accountState = remote ?? cached ?? emptyAccountState(currentToday);
+      if (profile) {
+        const preferences = (profile.preferences ?? {}) as Record<string, unknown>;
+        accountState = {
+          ...accountState,
+          user: {
+            ...accountState.user,
+            name: profile.display_name || accountState.user.name,
+            bio: profile.bio,
+            avatarInitials: makeInitials(profile.display_name || accountState.user.name),
+            ...(profile.avatar_url ? { avatarUrl: profile.avatar_url } : {}),
+            interests: Array.isArray(preferences["interests"])
+              ? (preferences["interests"] as TelmahState["user"]["interests"])
+              : accountState.user.interests,
+            privacy:
+              preferences["privacy"] && typeof preferences["privacy"] === "object"
+                ? (preferences["privacy"] as TelmahState["user"]["privacy"])
+                : accountState.user.privacy,
+          },
+        };
+      }
+      if (error && !cached) setCloudStatus("error");
+      if (hasPersonalGuestData(guestSnapshot)) {
+        migrationRef.current = { guestState: guestSnapshot, accountState, accountHasData };
+        setPendingMigration({ accountHasData });
+        setState(accountState);
+        return;
+      }
+      setState(accountState);
+      setCloudStatus(error && !cached ? "error" : remote ? "saved" : "local");
+      setHydrated(true);
+    };
+
+    void loadAccount().catch(() => {
+      if (cancelled) return;
+      const fallback = emptyAccountState(currentToday);
+      setState(fallback);
+      setCloudStatus("error");
+      setHydrated(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, authUserId]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -329,13 +509,78 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
   }, [today, hydrated]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !storageKey) return;
+    let cancelled = false;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(storageKey, JSON.stringify(state));
+      setStorageError(null);
     } catch {
-      // Ignore storage quota errors
+      setStorageError("ذخیره روی این مرورگر انجام نشد؛ فضای ذخیره‌سازی و تنظیمات مرورگر را بررسی کن.");
     }
-  }, [state, hydrated]);
+    if (!authUserId) return;
+
+    const timer = window.setTimeout(() => {
+      setCloudStatus("saving");
+      const preferences = {
+        interests: state.user.interests,
+        privacy: state.user.privacy,
+        onboarded: state.user.onboarded,
+        avatarInitials: state.user.avatarInitials,
+      };
+      void Promise.all([
+        supabase.from("user_journey_data").upsert({
+          user_id: authUserId,
+          data: JSON.parse(JSON.stringify(state)) as NonNullable<Json>,
+          updated_at: new Date().toISOString(),
+        }),
+        supabase.from("profiles").update({
+          display_name: state.user.name,
+          bio: state.user.bio,
+          avatar_url: state.user.avatarUrl ?? null,
+          preferences: preferences as NonNullable<Json>,
+          updated_at: new Date().toISOString(),
+        }).eq("id", authUserId),
+      ]).then(([journeyResult, profileResult]) => {
+        if (cancelled) return;
+        setCloudStatus(journeyResult.error || profileResult.error ? "error" : "saved");
+      }).catch(() => {
+        if (!cancelled) setCloudStatus("error");
+      });
+    }, 500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [state, hydrated, storageKey, authUserId]);
+
+  const resolveMigration = async (transferGuestData: boolean): Promise<boolean> => {
+    const pending = migrationRef.current;
+    if (!pending || !authUserId) return true;
+    if (!transferGuestData) {
+      setState(pending.accountState);
+      migrationRef.current = null;
+      setPendingMigration(null);
+      setCloudStatus(pending.accountHasData ? "saved" : "local");
+      setHydrated(true);
+      return true;
+    }
+    setCloudStatus("saving");
+    const { error } = await supabase.from("user_journey_data").upsert({
+      user_id: authUserId,
+      data: JSON.parse(JSON.stringify(pending.guestState)) as NonNullable<Json>,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) {
+      setCloudStatus("error");
+      return false;
+    }
+    setState(pending.guestState);
+    migrationRef.current = null;
+    setPendingMigration(null);
+    setCloudStatus("saved");
+    setHydrated(true);
+    return true;
+  };
 
   const completeOnboarding: TelmahContextValue["completeOnboarding"] = ({
     name,
@@ -947,7 +1192,23 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
       logs: [],
       feedbackNotes: [],
     };
-    setState((prev) => ({ ...prev, isDemo: false, activeJourney: journey }));
+    if (!authUserId && !state.guestStorageNoticeSeen) setGuestStorageNoticeOpen(true);
+    setState((prev) => ({
+      ...prev,
+      isDemo: false,
+      activeJourney: journey,
+      guestStorageNoticeSeen: authUserId ? prev.guestStorageNoticeSeen : true,
+      notifications: prependUniqueNotification(
+        prev.notifications,
+        makeNotification({
+          id: `journey-started-${journey.id}`,
+          title: "مسیرت آماده شد",
+          message: "قدم‌های کوچک برنامه‌ات آماده است؛ با ریتم راحت خودت شروع کن.",
+          type: "plan",
+          goalId: journey.id,
+        }),
+      ),
+    }));
     return true;
   };
 
@@ -992,7 +1253,26 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
             },
             ...j.logs,
           ];
-      return { ...prev, isDemo: false, activeJourney: { ...j, logs } };
+      const nextJourney = { ...j, logs };
+      let notifications = prev.notifications;
+      if (!exists) {
+        const beforePercent = journeyProgress(j).percent;
+        const afterPercent = journeyProgress(nextJourney).percent;
+        for (const threshold of crossedProgressThresholds(beforePercent, afterPercent)) {
+          notifications = prependUniqueNotification(
+            notifications,
+            makeNotification({
+              id: `journey-progress-${j.id}-${threshold}`,
+              title: `به ${threshold}٪ مسیر رسیدی`,
+              message: "این پیشرفت نتیجه قدم‌های واقعی توست؛ ادامه دادن با ریتم خودت کافی است.",
+              type: "progress",
+              goalId: j.id,
+              actionId,
+            }),
+          );
+        }
+      }
+      return { ...prev, isDemo: false, activeJourney: nextJourney, notifications };
     });
   };
 
@@ -1022,6 +1302,16 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
           plan: lightenJourneyPlan(j.plan),
           feedbackNotes: nextNotes,
         },
+        notifications: prependUniqueNotification(
+          prev.notifications,
+          makeNotification({
+            id: `journey-lightened-${j.id}-${j.feedbackNotes.length}-${j.plan.actions.map((a) => a.id).join("-")}`,
+            title: "برنامه‌ات سبک‌تر شد",
+            message: "اقدام‌ها با شرایط امروز تو تنظیم شدند؛ لازم نیست برای ادامه به خودت فشار بیاوری.",
+            type: "plan",
+            goalId: j.id,
+          }),
+        ),
       };
     });
   };
@@ -1048,6 +1338,16 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         isDemo: false,
         activeJourney: finished,
         completedJourneys: [finished, ...prev.completedJourneys],
+        notifications: prependUniqueNotification(
+          prev.notifications,
+          makeNotification({
+            id: `journey-completed-${j.id}`,
+            title: "این مسیر را کامل کردی",
+            message: "قدم‌ها و پیشرفت این هدف در گزارش‌هایت حفظ شد؛ برای هدف بعدی عجله‌ای نیست.",
+            type: "progress",
+            goalId: j.id,
+          }),
+        ),
       };
     });
   };
@@ -1103,6 +1403,22 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const markNotificationRead = (notificationId: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((item) =>
+        item.id === notificationId ? { ...item, read: true } : item,
+      ),
+    }));
+  };
+
+  const markAllNotificationsRead = () => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((item) => ({ ...item, read: true })),
+    }));
+  };
+
   return (
     <TelmahContext.Provider
       value={{
@@ -1154,6 +1470,14 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         deleteActiveJourney,
         saveMindfulnessNote,
         deleteMindfulnessNote,
+        guestStorageNoticeOpen,
+        dismissGuestStorageNotice: () => setGuestStorageNoticeOpen(false),
+        storageError,
+        cloudStatus,
+        pendingMigration,
+        resolveMigration,
+        markNotificationRead,
+        markAllNotificationsRead,
       }}
     >
       {children}

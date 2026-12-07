@@ -8,6 +8,7 @@ import {
   mindfulnessReflectionPrompt,
 } from "@/lib/telmah-journey";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
+import { useTelmahAuth } from "@/lib/telmah-auth";
 
 export function MindfulnessReflection({
   domain,
@@ -20,6 +21,7 @@ export function MindfulnessReflection({
   onSave: (text: string, promptTitle: string, noteId?: string) => boolean;
   onDelete: (noteId: string) => void;
 }) {
+  const { user: accountUser } = useTelmahAuth();
   const prompt = mindfulnessReflectionPrompt(domain);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -85,7 +87,9 @@ export function MindfulnessReflection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
               <Lock className="size-3 shrink-0" />
-              کاملاً خصوصی و فقط در دستگاه خودت ذخیره می‌شود.
+              {accountUser
+                ? "کاملاً خصوصی و فقط در حساب شخصی خودت ذخیره می‌شود."
+                : "کاملاً خصوصی و فقط در دستگاه خودت ذخیره می‌شود."}
             </p>
             <div className="flex items-center gap-1.5">
               {editingId ? (

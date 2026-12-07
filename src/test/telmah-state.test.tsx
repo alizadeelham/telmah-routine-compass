@@ -240,6 +240,10 @@ describe("Consent and persistence", () => {
       posts: original.posts,
     };
     cleanup();
+    window.localStorage.removeItem("telma_active_guest_id");
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith("telma_guest_v2_")) window.localStorage.removeItem(key);
+    }
     window.localStorage.setItem("telmah_mvp_state_v1", JSON.stringify(legacy));
     render(
       <TelmahProvider>
@@ -250,5 +254,36 @@ describe("Consent and persistence", () => {
     expect(state().posts).toHaveLength(legacy.posts.length);
     expect(state().activities.length).toBeGreaterThan(0);
     expect(state().milestones.find((m) => m.id === "m-1")?.goalId).toBe("g-1");
+  });
+  it("shows the guest storage explanation once after the first confirmed goal", () => {
+    const plan = state().activeJourney?.plan;
+    if (!plan) throw new Error("Missing sample plan");
+    act(() =>
+      state().startJourney(
+        { domain: "general", goalText: "خواندن کتاب", timeframe: "یک ماه", whyImportant: "یادگیری", desiredOutcome: "", currentState: "", timeAndEnergy: "", constraints: "", concernsOrBeliefs: "" },
+        plan,
+      ),
+    );
+    expect(state().guestStorageNoticeOpen).toBe(true);
+    expect(state().guestStorageNoticeSeen).toBe(true);
+    expect(state().notifications[0]?.type).toBe("plan");
+    act(() => state().dismissGuestStorageNotice());
+    expect(state().guestStorageNoticeOpen).toBe(false);
+  });
+  it("marks only the selected notification or all notifications as read", () => {
+    const plan = state().activeJourney?.plan;
+    if (!plan) throw new Error("Missing sample plan");
+    act(() =>
+      state().startJourney(
+        { domain: "general", goalText: "خواندن کتاب", timeframe: "یک ماه", whyImportant: "یادگیری", desiredOutcome: "", currentState: "", timeAndEnergy: "", constraints: "", concernsOrBeliefs: "" },
+        plan,
+      ),
+    );
+    const id = state().notifications[0]?.id;
+    if (!id) throw new Error("Missing notification");
+    act(() => state().markNotificationRead(id));
+    expect(state().notifications.find((item) => item.id === id)?.read).toBe(true);
+    act(() => state().markAllNotificationsRead());
+    expect(state().notifications.every((item) => item.read)).toBe(true);
   });
 });

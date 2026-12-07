@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Heart, Sparkles, Sprout } from "lucide-react";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
+import { useTelmahAuth } from "@/lib/telmah-auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,6 +44,7 @@ const VALUES = [
 ];
 
 function Index() {
+  const { user } = useTelmahAuth();
   return (
     <div className="telmah-surface flex min-h-screen flex-col justify-between px-5 py-8 md:px-10 md:py-12">
       <header className="mx-auto flex w-full max-w-4xl items-center justify-between">
@@ -55,10 +57,10 @@ function Index() {
           <span className="text-lg font-bold text-foreground">تلما</span>
         </div>
         <Link
-          to="/home"
+          to={user ? "/home" : "/auth"}
           className="rounded-full border border-border bg-card/80 px-4 py-2 text-xs font-medium text-foreground transition-colors hover:bg-sage-light/60"
         >
-          ورود به حساب
+          {user ? "ادامه به حساب" : "ورود / ایجاد حساب"}
         </Link>
       </header>
 
@@ -95,7 +97,7 @@ function Index() {
             to="/home/first-visit"
             className="inline-flex flex-1 items-center justify-center rounded-2xl border border-border bg-card px-6 py-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-cream"
           >
-            ورود سریع (نسخه نمایشی)
+            ورود بدون حساب
           </Link>
         </div>
 

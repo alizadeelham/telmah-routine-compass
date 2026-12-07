@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { TelmahProvider } from "../lib/telmah-store";
+import { TelmahAuthProvider } from "@/lib/telmah-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 
@@ -129,10 +130,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TelmahProvider>
-        <Outlet />
-        <Toaster position="top-center" dir="rtl" />
-      </TelmahProvider>
+      <TelmahAuthProvider>
+        <TelmahProvider>
+          <Outlet />
+          <Toaster position="top-center" dir="rtl" />
+        </TelmahProvider>
+      </TelmahAuthProvider>
     </QueryClientProvider>
   );
 }

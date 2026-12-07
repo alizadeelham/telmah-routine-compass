@@ -1,8 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Sprout, User } from "lucide-react";
-import type { ReactNode } from "react";
+import { Home, LogIn, Sprout, User } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 import telmahLogo from "@/assets/telmah-logo.png.asset.json";
+import { AccountMigrationDialog } from "@/components/AccountMigrationDialog";
+import { GuestDataNotice } from "@/components/GuestDataNotice";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { Button } from "@/components/ui/button";
+import { useTelmahAuth } from "@/lib/telmah-auth";
+import { useTelmah } from "@/lib/telmah-store";
 
 const NAV_ITEMS = [
   { to: "/home", label: "خانه", icon: Home },
@@ -21,6 +27,12 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { user: accountUser } = useTelmahAuth();
+  const { storageError } = useTelmah();
+
+  useEffect(() => {
+    if (storageError) toast.error(storageError);
+  }, [storageError]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -84,16 +96,25 @@ export function AppShell({
                 )}
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {action && <div>{action}</div>}
+              <NotificationCenter />
+              {!accountUser && (
+                <Button asChild variant="ghost" size="sm" className="h-9 rounded-full px-2.5 text-xs">
+                  <Link to="/auth" aria-label="ورود یا ایجاد حساب">
+                    <LogIn className="size-4" />
+                    <span className="hidden sm:inline">ورود / ایجاد حساب</span>
+                  </Link>
+                </Button>
+              )}
               <Button
                 asChild
                 variant="ghost"
                 size="icon"
                 className="rounded-full bg-sage-light/50"
-                title="پروفایل و تنظیمات"
+                title={accountUser ? "پروفایل و حساب کاربری" : "پروفایل مهمان"}
               >
-                <Link to="/profile" aria-label="پروفایل و تنظیمات">
+                <Link to="/profile" aria-label={accountUser ? "پروفایل و حساب کاربری" : "پروفایل مهمان"}>
                   <User />
                 </Link>
               </Button>
@@ -105,6 +126,9 @@ export function AppShell({
           </main>
         </div>
       </div>
+
+      <GuestDataNotice />
+      <AccountMigrationDialog />
 
       <nav
         aria-label="ناوبری پایین"
