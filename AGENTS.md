@@ -42,3 +42,4 @@ use the editor.
 - Reuse HomeEmptyState for a genuinely empty Home and the separate first-visit preview; previewing must not clear or replace saved records.
 - Keep report rings and period selectors in ProgressReports and reuse activity-progress calculations; presentation changes must not alter historical data or report rules.
 - Keep single-goal guided planning, daily micro-actions, mindfulness/lifestyle suggestions, and progress calculation in src/lib/telmah-journey.ts so a real AI service can replace mock plan generation later without changing UI or storage.
+- Keep My Path's empty view and opt-in planner in the progress route; opening or cancelling the planner must not change saved journeys.

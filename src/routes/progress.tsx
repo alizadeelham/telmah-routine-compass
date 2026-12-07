@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Award, CheckCircle2, Feather, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Award, CheckCircle2, Feather, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -58,6 +58,7 @@ function ProgressPage() {
   const [timeframeDraft, setTimeframeDraft] = useState(activeJourney?.timeframe ?? "");
   const [whyDraft, setWhyDraft] = useState(activeJourney?.whyImportant ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showPlanner, setShowPlanner] = useState(false);
 
   const stats = activeJourney ? journeyProgress(activeJourney) : null;
   const reportHabits: Habit[] = activeJourney
@@ -105,17 +106,37 @@ function ProgressPage() {
     <AppShell title="مسیر من" subtitle="پیشرفت واقعی بر اساس قدم‌های ثبت‌شده تو">
       <div className="mx-auto max-w-2xl space-y-6">
         {!activeJourney ? (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              الان هدف فعالی نداری. می‌توانی یک هدف جدید تعریف کنی.
-            </p>
+          showPlanner ? (
             <GoalJourneyWizard
+              onCancel={() => setShowPlanner(false)}
               onConfirm={(answers, plan) => {
                 startJourney(answers, plan);
+                setShowPlanner(false);
                 toast.success("هدف فعال جدید ساخته شد.");
               }}
             />
-          </div>
+          ) : (
+            <section className="flex min-h-[58svh] flex-col items-center justify-center py-8 text-center" aria-labelledby="empty-path-title">
+              <img
+                src={TELMAH_ILLUSTRATIONS.journaling.src}
+                alt={TELMAH_ILLUSTRATIONS.journaling.alt}
+                className="mb-6 size-36 rounded-2xl object-cover md:size-44"
+              />
+              <h2 id="empty-path-title" className="text-xl font-bold leading-9">
+                {completedJourneys.length > 0 ? "جا برای یک مسیر تازه هست" : "مسیرت از یک هدف شروع می‌شود"}
+              </h2>
+              <p className="mt-3 max-w-xs text-sm leading-7 text-muted-foreground">
+                {completedJourneys.length > 0
+                  ? "هر وقت آماده‌ای، هدف بعدی‌ات را انتخاب کن."
+                  : "هنوز هدفی ثبت نکردی؛ هر وقت آماده‌ای، اولین قدم را بردار."}
+              </p>
+              <Button className="mt-6" onClick={() => setShowPlanner(true)}>
+                <Plus className="size-4" />
+                {completedJourneys.length > 0 ? "ثبت هدف جدید" : "ثبت اولین هدف"}
+                <ArrowLeft className="size-4" />
+              </Button>
+            </section>
+          )
         ) : (
           <section className="telmah-card space-y-5 p-5">
             <div className="flex items-start gap-4">
