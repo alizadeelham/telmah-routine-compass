@@ -97,68 +97,68 @@ function AuthPage() {
   };
 
   return (
-    <div className="telmah-surface flex min-h-screen items-center justify-center px-4 py-8">
-      <main className="w-full max-w-md">
-        <div className="mb-5 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
+    <div className="telmah-surface min-h-svh px-4 py-6 sm:flex sm:items-center sm:justify-center sm:py-12">
+      <main className="mx-auto w-full max-w-md">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <img src={telmahLogo.url} alt="تلما" className="size-10 rounded-xl object-cover" />
             <span className="font-bold">تلما</span>
           </Link>
-          <Link to="/home" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+          <Link to="/home" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <ArrowRight className="size-3.5" /> ادامه بدون حساب
           </Link>
         </div>
-        <section className="telmah-card p-5 sm:p-7">
-          <div className="text-center">
-            <h1 className="text-xl font-bold">{mode === "signup" ? "ساخت حساب در تلما" : mode === "forgot" ? "بازیابی رمز" : "خوش برگشتی"}</h1>
-            <p className="mt-2 text-xs leading-6 text-muted-foreground">ورود اختیاری است و برای نگهداری مسیرت روی حساب شخصی خودت است.</p>
+        <section className="telmah-card rounded-3xl p-5 sm:p-8">
+          <div className="text-right">
+            <h1 className="text-2xl font-bold leading-10">{mode === "signup" ? "ساخت حساب در تلما" : mode === "forgot" ? "بازیابی رمز" : "ورود به حساب"}</h1>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">{mode === "forgot" ? "ایمیلت را بنویس تا لینک تغییر رمز را دریافت کنی." : "برای نگهداری مسیرت روی حساب شخصی وارد شو؛ ورود کاملاً اختیاری است."}</p>
           </div>
 
-          {mode !== "forgot" && (
-            <>
-              <div className="mt-6 space-y-2.5">
-                <Button type="button" variant="outline" disabled={busy} onClick={() => void oauth("google")} className="h-11 w-full border font-medium" style={{ backgroundColor: "#FFFFFF", borderColor: "#747775", color: "#1F1F1F" }}>
-                  <GoogleLogo /> ادامه با Google
-                </Button>
-                <Button type="button" variant="outline" disabled={busy} onClick={() => void oauth("lovable")} className="h-11 w-full">
-                  <LovableMark className="size-[18px]" /> ادامه با Lovable
-                </Button>
-              </div>
-              <div className="my-5 flex items-center gap-3 text-[11px] text-muted-foreground"><span className="h-px flex-1 bg-border" />یا با ایمیل<span className="h-px flex-1 bg-border" /></div>
-            </>
-          )}
-
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="mt-6 space-y-5">
             <div className="space-y-2">
               <Label htmlFor="email">ایمیل</Label>
               <div className="relative">
-                <Mail className="absolute right-3 top-3 size-4 text-muted-foreground" />
-                <Input id="email" type="email" dir="ltr" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-11 pr-10 text-left" placeholder="you@example.com" />
+                <Mail className="pointer-events-none absolute right-4 top-4 size-4 text-muted-foreground" />
+                <Input id="email" type="email" dir="ltr" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-xl bg-background pr-11 text-left text-base shadow-none md:text-base" placeholder="you@example.com" />
               </div>
             </div>
             {mode !== "forgot" && (
               <div className="space-y-2">
                 <Label htmlFor="password">رمز عبور</Label>
-                <Input id="password" type="password" dir="ltr" required minLength={6} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 text-left" />
+                <Input id="password" type="password" dir="ltr" required minLength={6} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-xl bg-background text-left text-base shadow-none md:text-base" />
               </div>
             )}
             {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-xs leading-6 text-destructive">{error}</p>}
             {message && <p role="status" className="rounded-xl bg-sage-light/60 p-3 text-xs leading-6 text-foreground">{message}</p>}
-            <Button type="submit" className="h-11 w-full" disabled={busy}>
+            <Button type="submit" className="h-12 w-full rounded-xl text-base" disabled={busy}>
               {busy && <LoaderCircle className="animate-spin" />}
               {mode === "signup" ? "ایجاد حساب" : mode === "forgot" ? "ارسال لینک بازیابی" : "ورود به تلما"}
             </Button>
           </form>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+          {mode !== "forgot" && (
+            <>
+              <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />یا ادامه با<span className="h-px flex-1 bg-border" /></div>
+              <div className="space-y-3">
+                <Button type="button" variant="outline" disabled={busy} onClick={() => void oauth("google")} className="h-12 w-full gap-2.5 rounded-xl border font-medium" style={{ backgroundColor: "#FFFFFF", borderColor: "#747775", color: "#1F1F1F" }}>
+                  <GoogleLogo /> ادامه با Google
+                </Button>
+                <Button type="button" variant="outline" disabled={busy} onClick={() => void oauth("lovable")} className="h-12 w-full rounded-xl">
+                  <LovableMark className="size-[18px]" /> ادامه با Lovable
+                </Button>
+              </div>
+            </>
+          )}
+
+          <div className="mt-6 flex flex-col items-center gap-1 border-t border-border pt-4 text-sm text-muted-foreground">
             {mode === "forgot" ? (
-              <button type="button" className="text-primary" onClick={() => { setMode("signin"); setError(""); setMessage(""); }}>بازگشت به ورود</button>
+              <button type="button" className="min-h-11 rounded-lg px-2 font-medium text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { setMode("signin"); setError(""); setMessage(""); }}>بازگشت به ورود</button>
             ) : (
               <>
-                <button type="button" className="text-primary" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }}>
+                <button type="button" className="min-h-11 rounded-lg px-2 font-medium text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }}>
                   {mode === "signin" ? "حساب نداری؟ ایجاد حساب" : "حساب داری؟ ورود"}
                 </button>
-                {mode === "signin" && <button type="button" className="hover:text-foreground" onClick={() => { setMode("forgot"); setError(""); setMessage(""); }}>رمز را فراموش کرده‌ام</button>}
+                {mode === "signin" && <button type="button" className="min-h-11 rounded-lg px-2 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { setMode("forgot"); setError(""); setMessage(""); }}>رمز را فراموش کرده‌ام</button>}
               </>
             )}
           </div>

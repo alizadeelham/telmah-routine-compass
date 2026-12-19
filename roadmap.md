@@ -25,3 +25,7 @@
 - [x] Test guest, authentication, migration and notification flows; preserve existing visual identity and routes.
 - [x] Add optional display name and profile photo selection, preview, removal and persistence; keep account photos private and guest photos browser-local, and verify both flows.
 - [x] Add two ready-made profile pictures (girl and boy) selectable beside the upload control, with the profile picture itself opening the editor; verify pick, save, reload and removal.
+
+## Login form refinement
+- [x] Refine the existing email login presentation and check sign-in, signup and recovery views on mobile and desktop without changing authentication.
+- [x] Deliver a redesigned version of the user's uploaded mobile SMS login image, retaining its content and Telma identity.
