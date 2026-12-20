@@ -16,12 +16,14 @@ import { toPersianDigits } from "@/lib/persian";
 export function GoalJourneyWizard({
   onConfirm,
   onCancel,
+  initialGoalText = "",
 }: {
   onConfirm: (answers: GoalDiscoveryAnswers, plan: JourneyPlan) => void;
   onCancel?: () => void;
+  initialGoalText?: string;
 }) {
   const [step, setStep] = useState(1);
-  const [goalText, setGoalText] = useState("");
+  const [goalText, setGoalText] = useState(initialGoalText);
   const [showAllSamples, setShowAllSamples] = useState(false);
   const [desiredOutcome, setDesiredOutcome] = useState("");
   const [whyImportant, setWhyImportant] = useState("");

@@ -58,6 +58,7 @@ const GUEST_KEY_PREFIX = "telma_guest_v2_";
 const ACCOUNT_KEY_PREFIX = "telma_account_v2_";
 
 export interface TelmahState {
+  futureGoals: { id: string; title: string }[];
   user: UserProfile;
   habits: Habit[];
   goals: Goal[];
@@ -147,6 +148,7 @@ function createSampleJourney(today: string): ActiveJourney {
 }
 
 const DEFAULT_STATE: TelmahState = {
+  futureGoals: [],
   user: INITIAL_USER,
   habits: INITIAL_HABITS,
   goals: INITIAL_GOALS,
@@ -237,6 +239,9 @@ interface TelmahContextValue extends TelmahState {
     defaultAvatarId?: string | null,
   ) => Promise<boolean>;
   startJourney: (answers: GoalDiscoveryAnswers, plan: JourneyPlan) => boolean;
+  saveFutureGoal: (title: string, id?: string) => boolean;
+  removeFutureGoal: (id: string) => void;
+  startFutureGoal: (id: string, answers: GoalDiscoveryAnswers, plan: JourneyPlan) => boolean;
   editActiveJourney: (title: string, timeframe: string, whyImportant: string) => void;
   toggleJourneyActionToday: (actionId: string) => void;
   togglePauseJourney: () => void;
@@ -282,6 +287,7 @@ function normalizeState(parsed: Partial<TelmahState>, today: string): TelmahStat
   const habits = parsed.habits ?? DEFAULT_STATE.habits;
   const activities = parsed.activities ?? seedLegacyActivities(habits, today);
   return {
+    futureGoals: parsed.futureGoals ?? [],
     user: parsed.user ?? DEFAULT_STATE.user,
     habits: syncHabits(habits, activities, today),
     goals: parsed.goals ?? DEFAULT_STATE.goals,
@@ -345,6 +351,7 @@ function hasPersonalGuestData(state: TelmahState): boolean {
     !state.isDemo &&
     Boolean(
       state.activeJourney ||
+        state.futureGoals.length ||
         state.completedJourneys.length ||
         state.mindfulnessNotes.length ||
         state.activities.length ||
@@ -1307,9 +1314,30 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const startJourney: TelmahContextValue["startJourney"] = (answers, plan) => {
-    if (!state.isDemo && state.activeJourney && state.activeJourney.status !== "completed")
+  const saveFutureGoal: TelmahContextValue["saveFutureGoal"] = (title, id) => {
+    const clean = title.trim();
+    if (!clean) return false;
+    const newId = id ?? crypto.randomUUID();
+    setState((prev) => ({
+      ...prev,
+      isDemo: false,
+      futureGoals: id
+        ? prev.futureGoals.map((goal) => goal.id === id ? { ...goal, title: clean } : goal)
+        : [...prev.futureGoals, { id: newId, title: clean }],
+    }));
+    return true;
+  };
+
+  const removeFutureGoal: TelmahContextValue["removeFutureGoal"] = (id) => {
+    setState((prev) => ({ ...prev, futureGoals: prev.futureGoals.filter((goal) => goal.id !== id) }));
+  };
+
+  const createJourney = (answers: GoalDiscoveryAnswers, plan: JourneyPlan, futureGoalId?: string) => {
+    const current = stateRef.current;
+    if (current.activeJourney && current.activeJourney.status !== "completed" &&
+      (futureGoalId || !current.isDemo))
       return false;
+    if (futureGoalId && !current.futureGoals.some((goal) => goal.id === futureGoalId)) return false;
     const title = answers.goalText.trim();
     if (!title) return false;
     const journey: ActiveJourney = {
@@ -1324,14 +1352,15 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
       logs: [],
       feedbackNotes: [],
     };
-    if (!authUserId && !state.guestStorageNoticeSeen) setGuestStorageNoticeOpen(true);
-    setState((prev) => ({
-      ...prev,
+    if (!authUserId && !current.guestStorageNoticeSeen) setGuestStorageNoticeOpen(true);
+    const next: TelmahState = {
+      ...current,
       isDemo: false,
       activeJourney: journey,
-      guestStorageNoticeSeen: authUserId ? prev.guestStorageNoticeSeen : true,
+      futureGoals: current.futureGoals.filter((goal) => goal.id !== futureGoalId),
+      guestStorageNoticeSeen: authUserId ? current.guestStorageNoticeSeen : true,
       notifications: prependUniqueNotification(
-        prev.notifications,
+        current.notifications,
         makeNotification({
           id: `journey-started-${journey.id}`,
           title: "مسیرت آماده شد",
@@ -1340,9 +1369,14 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
           goalId: journey.id,
         }),
       ),
-    }));
+    };
+    stateRef.current = next;
+    setState(next);
     return true;
   };
+
+  const startJourney: TelmahContextValue["startJourney"] = (answers, plan) => createJourney(answers, plan);
+  const startFutureGoal: TelmahContextValue["startFutureGoal"] = (id, answers, plan) => createJourney(answers, plan, id);
 
   const editActiveJourney: TelmahContextValue["editActiveJourney"] = (
     title,
@@ -1592,6 +1626,9 @@ export function TelmahProvider({ children }: { children: ReactNode }) {
         updatePrivacy,
         updateProfile,
         startJourney,
+        saveFutureGoal,
+        removeFutureGoal,
+        startFutureGoal,
         editActiveJourney,
         toggleJourneyActionToday,
         togglePauseJourney,

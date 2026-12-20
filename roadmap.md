@@ -29,3 +29,8 @@
 ## Login form refinement
 - [x] Refine the existing email login presentation and check sign-in, signup and recovery views on mobile and desktop without changing authentication.
 - [x] Deliver a redesigned version of the user's uploaded mobile SMS login image, retaining its content and Telma identity.
+
+## Future goals
+- [ ] Add a private future-goal list in My Path with add, edit and confirmed removal.
+- [ ] Plan a saved goal without changing data until confirmation; enforce one active goal and preserve completed history.
+- [ ] Preserve guest/account persistence and migration; verify rules and mobile/desktop flows.

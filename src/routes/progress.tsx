@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { GoalJourneyWizard } from "@/components/GoalJourneyWizard";
+import { FutureGoals } from "@/components/FutureGoals";
 import { ProgressReports } from "@/components/ProgressReports";
 import { Button } from "@/components/ui/button";
 import type { Habit, InterestId } from "@/data/telmah-mock";
@@ -51,6 +52,8 @@ function ProgressPage() {
     completeActiveJourney,
     clearCompletedJourney,
     deleteActiveJourney,
+    futureGoals,
+    startFutureGoal,
   } = useTelmah();
 
   const [editing, setEditing] = useState(false);
@@ -59,6 +62,7 @@ function ProgressPage() {
   const [whyDraft, setWhyDraft] = useState(activeJourney?.whyImportant ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showPlanner, setShowPlanner] = useState(false);
+  const [selectedFutureId, setSelectedFutureId] = useState<string | null>(null);
 
   const stats = activeJourney ? journeyProgress(activeJourney) : null;
   const reportHabits: Habit[] = activeJourney
@@ -105,17 +109,21 @@ function ProgressPage() {
   return (
     <AppShell title="مسیر من" subtitle="پیشرفت واقعی بر اساس قدم‌های ثبت‌شده تو">
       <div className="mx-auto max-w-2xl space-y-6">
-        {!activeJourney ? (
-          showPlanner ? (
+        {showPlanner && (!activeJourney || activeJourney.status === "completed") ? (
             <GoalJourneyWizard
-              onCancel={() => setShowPlanner(false)}
+              initialGoalText={futureGoals.find((goal) => goal.id === selectedFutureId)?.title ?? ""}
+              onCancel={() => { setShowPlanner(false); setSelectedFutureId(null); }}
               onConfirm={(answers, plan) => {
-                startJourney(answers, plan);
+                const created = selectedFutureId
+                  ? startFutureGoal(selectedFutureId, answers, plan)
+                  : startJourney(answers, plan);
+                if (!created) { toast.error("هدف فعلی حفظ شد؛ ابتدا آن را تکمیل کن."); return; }
                 setShowPlanner(false);
+                setSelectedFutureId(null);
                 toast.success("هدف فعال جدید ساخته شد.");
               }}
             />
-          ) : (
+        ) : !activeJourney ? (
             <section className="flex min-h-[58svh] flex-col items-center justify-center py-8 text-center" aria-labelledby="empty-path-title">
               <img
                 src={TELMAH_ILLUSTRATIONS.journaling.src}
@@ -136,7 +144,6 @@ function ProgressPage() {
                 <ArrowLeft className="size-4" />
               </Button>
             </section>
-          )
         ) : (
           <section className="telmah-card space-y-5 p-5">
             <div className="flex items-start gap-4">
@@ -311,6 +318,8 @@ function ProgressPage() {
             )}
           </section>
         )}
+
+        {!showPlanner && <FutureGoals onSelect={(id) => { setSelectedFutureId(id); setShowPlanner(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
 
         {activeJourney && activeJourney.logs.length > 0 && (
           <section className="space-y-3">
