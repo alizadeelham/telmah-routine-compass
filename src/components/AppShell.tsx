@@ -35,7 +35,7 @@ export function AppShell({
   }, [storageError]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground [--wizard-bottom:5rem] md:[--wizard-bottom:0px]">
       <div className="mx-auto flex min-h-screen max-w-6xl">
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-l border-border bg-sidebar px-5 py-6 md:flex">
           <div className="space-y-8">

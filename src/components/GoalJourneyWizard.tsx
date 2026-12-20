@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TELMAH_ILLUSTRATIONS } from "@/lib/telmah-illustrations";
@@ -22,6 +22,7 @@ export function GoalJourneyWizard({
 }) {
   const [step, setStep] = useState(1);
   const [goalText, setGoalText] = useState("");
+  const [showAllSamples, setShowAllSamples] = useState(false);
   const [desiredOutcome, setDesiredOutcome] = useState("");
   const [whyImportant, setWhyImportant] = useState("");
   const [currentState, setCurrentState] = useState("");
@@ -62,7 +63,7 @@ export function GoalJourneyWizard({
   };
 
   return (
-    <div className="telmah-card space-y-5 p-5 md:p-7">
+    <div className="telmah-card space-y-5 p-4 sm:p-5 md:p-7">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {step < 6
@@ -87,9 +88,9 @@ export function GoalJourneyWizard({
 
       {step === 1 && (
         <div className="space-y-4">
-          <h2 className="text-lg font-bold">چه هدفی را می‌خواهی این روزها دنبال کنی؟</h2>
+          <h2 className="text-lg font-bold leading-8">این روزها چه هدفی داری؟</h2>
           <p className="text-xs leading-6 text-muted-foreground">
-            به زبان خودت بنویس؛ در هر زمان فقط یک هدف فعال داریم تا با آرامش و تمرکز پیش بروی.
+            به زبان خودت بنویس؛ فعلاً روی یک هدف تمرکز می‌کنیم.
           </p>
           <textarea
             aria-label="هدف من"
@@ -100,19 +101,25 @@ export function GoalJourneyWizard({
             className="telmah-input resize-none leading-7"
           />
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">یا یکی از این نمونه‌ها را انتخاب کن:</p>
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_GOAL_PROMPTS.map((sample) => (
+            <p className="text-xs text-muted-foreground">برای الهام گرفتن:</p>
+            <div id="goal-samples" className="grid max-h-48 gap-2 overflow-y-auto overscroll-contain p-0.5" role="group" aria-label="نمونه‌های هدف">
+              {(showAllSamples ? SAMPLE_GOAL_PROMPTS : SAMPLE_GOAL_PROMPTS.slice(0, 2)).map((sample) => (
                 <button
                   key={sample}
                   type="button"
                   onClick={() => setGoalText(sample)}
-                  className="rounded-full border border-border bg-cream/70 px-3 py-1.5 text-xs transition-colors hover:bg-sage-light"
+                  aria-pressed={goalText === sample}
+                  className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-right text-xs leading-6 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${goalText === sample ? "border-primary bg-sage-light text-foreground" : "border-border bg-cream/70 hover:bg-sage-light"}`}
                 >
-                  {sample}
+                  <span>{sample}</span>
+                  {goalText === sample && <Check className="size-4 shrink-0 text-primary" />}
                 </button>
               ))}
             </div>
+            <Button type="button" variant="ghost" size="sm" className="min-h-11 text-xs text-primary" aria-expanded={showAllSamples} aria-controls="goal-samples" onClick={() => setShowAllSamples((shown) => !shown)}>
+              {showAllSamples ? "نمونه‌های کمتر" : "نمونه‌های بیشتر"}
+              {showAllSamples ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </Button>
           </div>
         </div>
       )}
@@ -299,7 +306,7 @@ export function GoalJourneyWizard({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-2">
+      <div className="sticky bottom-[var(--wizard-bottom,0px)] z-10 -mx-4 -mb-4 flex items-center justify-between gap-3 rounded-b-2xl border-t border-border bg-card px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5 md:-mx-7 md:-mb-7 md:px-7">
         {step > 1 ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => setStep((s) => s - 1)}>
             <ArrowRight className="size-4" />
@@ -314,7 +321,7 @@ export function GoalJourneyWizard({
         )}
 
         {step < 6 ? (
-          <Button type="button" size="sm" disabled={step === 1 && !goalText.trim()} onClick={goNext}>
+          <Button type="button" className="min-h-12 flex-1 text-sm sm:max-w-xs" disabled={step === 1 && !goalText.trim()} onClick={goNext}>
             {step === 5 ? (
               <>
                 <Sparkles className="size-4" />
@@ -330,7 +337,7 @@ export function GoalJourneyWizard({
         ) : (
           <Button
             type="button"
-            size="sm"
+            className="min-h-12 flex-1 text-sm sm:max-w-xs"
             onClick={() => plan && onConfirm(currentAnswers(), plan)}
           >
             <Check className="size-4" />
